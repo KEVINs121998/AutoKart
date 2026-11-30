@@ -1,147 +1,109 @@
-import { createContext, useContext, useState } from "react";
-import usersData from "../data/users";
-
-export const AuthContext = createContext();
-
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+import { useEffect, useState } from "react";
+import apiClient, { getApiErrorMessage } from "../api/client";
+import { AuthContext } from "./authContextState";
 
 const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
 
-  const [users, setUsers] = useState(() => {
-    const savedUsers = localStorage.getItem("users");
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/auth/me")
+      .then(({ data }) => {
+        if (active) {
+          setUser(data);
+          setAuthError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setUser(null);
+          setAuthError(
+            error.response?.status === 401
+              ? ""
+              : getApiErrorMessage(error, "Unable to verify your session."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
-    return savedUsers ? JSON.parse(savedUsers) : usersData;
-  });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const [user, setUser] = useState(() => {
-    const loggedUser = localStorage.getItem("loggedInUser");
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+      setAuthError("Your session has expired. Please sign in again.");
+    };
 
-    return loggedUser ? JSON.parse(loggedUser) : null;
-  });
+    window.addEventListener("autokart:unauthorized", handleUnauthorized);
+    return () =>
+      window.removeEventListener("autokart:unauthorized", handleUnauthorized);
+  }, []);
 
-  // Register User
-  const registerUser = (userData) => {
-    const emailExists = users.some(
-      (existingUser) =>
-        existingUser.email.toLowerCase() ===
-        userData.email.toLowerCase()
-    );
-
-    if (emailExists) {
+  const registerUser = async (userData) => {
+    try {
+      const { data } = await apiClient.post("/auth/register", userData);
+      setAuthError("");
+      return { success: true, user: data, message: "Registration successful" };
+    } catch (error) {
       return {
         success: false,
-        message: "Email already registered",
+        message: getApiErrorMessage(error, "Unable to create your account."),
       };
     }
-
-    const newUser = {
-      id: Date.now(),
-      name: userData.fname,
-      address: userData.address,
-      city: userData.city,
-      email: userData.email,
-      pno: userData.pno,
-      password: userData.password,
-      role: "user",
-    };
-
-    const updatedUsers = [...users, newUser];
-
-    setUsers(updatedUsers);
-
-    localStorage.setItem(
-      "users",
-      JSON.stringify(updatedUsers)
-    );
-
-    return {
-      success: true,
-      message: "Registration successful",
-    };
   };
 
-  // Login
-  const login = (email, password) => {
-    const foundUser = users.find(
-      (existingUser) =>
-        existingUser.email === email &&
-        existingUser.password === password
-    );
-
-    if (!foundUser) {
+  const login = async (email, password) => {
+    try {
+      const { data } = await apiClient.post("/auth/login", { email, password });
+      setUser(data);
+      setAuthError("");
+      return { success: true, user: data };
+    } catch (error) {
       return {
         success: false,
-        message: "Invalid email or password",
+        message: getApiErrorMessage(error, "Unable to sign in."),
       };
     }
-
-    setUser(foundUser);
-
-    localStorage.setItem(
-      "loggedInUser",
-      JSON.stringify(foundUser)
-    );
-
-    return {
-      success: true,
-      user: foundUser,
-    };
   };
 
-  // Delete User
-  const deleteUser = (id) => {
-    const updatedUsers = users.filter(
-      (existingUser) => existingUser.id !== id
-    );
-
-    setUsers(updatedUsers);
-
-    localStorage.setItem(
-      "users",
-      JSON.stringify(updatedUsers)
-    );
+  const updateCurrentUser = async (profile) => {
+    const { data } = await apiClient.put("/users/me", profile);
+    setUser(data);
+    return data;
   };
 
-  // Change Role
-  const changeUserRole = (id) => {
-    const updatedUsers = users.map((existingUser) =>
-      existingUser.id === id
-        ? {
-            ...existingUser,
-            role:
-              existingUser.role === "admin"
-                ? "user"
-                : "admin",
-          }
-        : existingUser
-    );
-
-    setUsers(updatedUsers);
-
-    localStorage.setItem(
-      "users",
-      JSON.stringify(updatedUsers)
-    );
-  };
-
-  // Logout
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("loggedInUser");
+  const logout = async () => {
+    try {
+      await apiClient.post("/auth/logout");
+      setAuthError("");
+      return { success: true };
+    } catch (error) {
+      const message = getApiErrorMessage(error, "Unable to end your session.");
+      setAuthError(message);
+      return { success: false, message };
+    } finally {
+      setUser(null);
+    }
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        users,
+        isLoading,
+        authError,
         registerUser,
         login,
         logout,
-        deleteUser,
-        changeUserRole,
+        updateCurrentUser,
       }}
     >
       {children}

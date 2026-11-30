@@ -1,53 +1,43 @@
-import { useInventory } from "../Context/InventoryContext";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useInventory } from "../Context/inventoryContextState";
+import apiClient, { getApiErrorMessage } from "../api/client";
 
 const Payment = () => {
- const { inventory, setInventory } = useInventory();
+  const { inventory, isLoading, error: inventoryError, clearInventory } =
+    useInventory();
   const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const totalAmount = inventory.reduce(
     (total, car) => total + car.price,
     0
   );
-const handlePayment = () => {
-  const today = new Date().toISOString().split("T")[0];
 
-  // Get currently logged-in user
-  const loggedInUser = JSON.parse(
-    localStorage.getItem("loggedInUser")
-  );
+  const handlePayment = async () => {
+    setIsSubmitting(true);
+    setError("");
+    try {
+      await apiClient.post("/bookings/checkout");
+      clearInventory();
+      navigate("/");
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(requestError, "Unable to complete your booking."),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-  // Get existing bookings
-  const existingBookings =
-    JSON.parse(localStorage.getItem("bookings")) || [];
-
-  // Create booking using actual user details
-  const newBookings = inventory.map((car) => ({
-    id: Date.now() + car.id,
-    customerName: loggedInUser.name,
-    email: loggedInUser.email,
-    phone: loggedInUser.pno,
-    carName: car.name,
-    bookingDate: today,
-    amount: car.price,
-    createdAt: today,
-  }));
-
-  // Save booking
-  localStorage.setItem(
-    "bookings",
-    JSON.stringify([
-      ...existingBookings,
-      ...newBookings,
-    ])
-  );
-
-  // Empty inventory
-  setInventory([]);
-
-  // Go home
-  navigate("/");
-};
+  if (isLoading) {
+    return (
+      <div className="container text-center py-5" role="status">
+        Loading your selected cars...
+      </div>
+    );
+  }
 
   if (inventory.length === 0) {
     return (
@@ -120,54 +110,28 @@ const handlePayment = () => {
               <hr />
 
               <h5 className="fw-bold mb-3">
-                Payment Details
+                Booking Confirmation
               </h5>
 
-              <div className="mb-3">
-                <label className="form-label">
-                  Card Number
-                </label>
+              <p className="text-muted">
+                Confirming creates your booking. Online card payments are not
+                currently processed.
+              </p>
 
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="1234 5678 9012 3456"
-                />
-              </div>
-
-              <div className="row">
-
-                <div className="col-6 mb-3">
-                  <label className="form-label">
-                    Expiry Date
-                  </label>
-
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="MM/YY"
-                  />
+              {(error || inventoryError) && (
+                <div className="alert alert-danger" role="alert">
+                  {error || inventoryError}
                 </div>
-
-                <div className="col-6 mb-3">
-                  <label className="form-label">
-                    CVV
-                  </label>
-
-                  <input
-                    type="password"
-                    className="form-control"
-                    placeholder="CVV"
-                  />
-                </div>
-
-              </div>
+              )}
 
               <button
                 className="btn btn-success btn-lg w-100 mt-2"
                 onClick={handlePayment}
+                disabled={isSubmitting}
               >
-                Pay ₹{totalAmount.toLocaleString("en-IN")}
+                {isSubmitting
+                  ? "Confirming..."
+                  : `Confirm Booking · ₹${totalAmount.toLocaleString("en-IN")}`}
               </button>
 
             </div>

@@ -1,8 +1,11 @@
-import React, { useState } from "react";
-import carsData from "../../data/cars";
+import { useEffect, useState } from "react";
+import apiClient, { getApiErrorMessage } from "../../api/client";
 
 const ManageCars = () => {
-  const [cars, setCars] = useState(carsData);
+  const [cars, setCars] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
   const [condition, setCondition] = useState("All");
@@ -18,8 +21,30 @@ const ManageCars = () => {
     owner: "",
     condition: "Good",
     transmission: "Manual",
+    fuelType: "Petrol",
     img: ["/images/car.jpg"],
   });
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/admin/cars")
+      .then(({ data }) => {
+        if (active) setCars(data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getApiErrorMessage(requestError, "Unable to load cars."));
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Search + Filter
   const filteredCars = cars.filter((car) => {
@@ -57,6 +82,7 @@ const ManageCars = () => {
       owner: "1st Owner",
       condition: "Good",
       transmission: "Manual",
+      fuelType: "Petrol",
       img: ["/images/car.jpg"],
     });
 
@@ -76,6 +102,7 @@ const ManageCars = () => {
       owner: car.owner,
       condition: car.condition,
       transmission: car.transmission,
+      fuelType: car.fuelType || "Other",
       img: car.img,
     });
 
@@ -83,44 +110,38 @@ const ManageCars = () => {
   };
 
   // Save Car
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
 
     e.preventDefault();
+    setError("");
+    setIsSaving(true);
+    const request = {
+      ...formData,
+      year: Number(formData.year),
+      price: Number(formData.price),
+      km: Number(formData.km),
+    };
 
-    if (editingCar) {
+    try {
+      const { data } = editingCar
+        ? await apiClient.put(`/admin/cars/${editingCar.id}`, request)
+        : await apiClient.post("/admin/cars", request);
 
-      setCars((prev) =>
-        prev.map((car) =>
-          car.id === editingCar.id
-            ? {
-                ...car,
-                ...formData,
-                year: Number(formData.year),
-                price: Number(formData.price),
-                km: Number(formData.km),
-              }
-            : car
-        )
+      setCars((previous) =>
+        editingCar
+          ? previous.map((car) => (car.id === data.id ? data : car))
+          : [...previous, data],
       );
-
-    } else {
-
-      const newCar = {
-        id: Date.now(),
-        ...formData,
-        year: Number(formData.year),
-        price: Number(formData.price),
-        km: Number(formData.km),
-      };
-
-      setCars((prev) => [...prev, newCar]);
+      setShowModal(false);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, "Unable to save this car."));
+    } finally {
+      setIsSaving(false);
     }
-
-    setShowModal(false);
   };
 
   // Delete Car
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
 
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this car?"
@@ -128,9 +149,13 @@ const ManageCars = () => {
 
     if (!confirmDelete) return;
 
-    setCars((prev) =>
-      prev.filter((car) => car.id !== id)
-    );
+    setError("");
+    try {
+      await apiClient.delete(`/admin/cars/${id}`);
+      setCars((previous) => previous.filter((car) => car.id !== id));
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, "Unable to delete this car."));
+    }
   };
 
   const formatPrice = (price) => {
@@ -163,6 +188,9 @@ const ManageCars = () => {
       </div>
 
       {/* Search & Filter */}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {isLoading && <div className="text-center py-4" role="status">Loading cars...</div>}
+
       <div className="card border-0 shadow-sm mb-4">
 
         <div className="card-body">
@@ -338,7 +366,7 @@ const ManageCars = () => {
 
                   ))
 
-                ) : (
+                ) : !isLoading && !error ? (
 
                   <tr>
 
@@ -351,7 +379,7 @@ const ManageCars = () => {
 
                   </tr>
 
-                )}
+                ) : null}
 
               </tbody>
 
@@ -386,6 +414,7 @@ const ManageCars = () => {
                 </h5>
 
                 <button
+                  type="button"
                   className="btn-close"
                   onClick={() =>
                     setShowModal(false)
@@ -537,6 +566,29 @@ const ManageCars = () => {
 
                     </div>
 
+                    {/* Fuel Type */}
+                    <div className="col-md-6">
+
+                      <label className="form-label">
+                        Fuel Type
+                      </label>
+
+                      <select
+                        name="fuelType"
+                        className="form-select"
+                        value={formData.fuelType}
+                        onChange={handleChange}
+                      >
+                        <option>Petrol</option>
+                        <option>Diesel</option>
+                        <option>CNG</option>
+                        <option>Electric</option>
+                        <option>Hybrid</option>
+                        <option>Other</option>
+                      </select>
+
+                    </div>
+
                     {/* Image */}
                     <div className="col-md-6">
 
@@ -551,7 +603,7 @@ const ManageCars = () => {
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            img: [e.target.value],
+                            img: [e.target.value, ...formData.img.slice(1)],
                           })
                         }
                         required
@@ -578,8 +630,11 @@ const ManageCars = () => {
                   <button
                     type="submit"
                     className="btn btn-primary"
+                    disabled={isSaving}
                   >
-                    {editingCar
+                    {isSaving
+                      ? "Saving..."
+                      : editingCar
                       ? "Update Car"
                       : "Add Car"}
                   </button>

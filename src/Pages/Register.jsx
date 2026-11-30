@@ -1,11 +1,11 @@
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import "../Css/Register.css";
-import { useContext, useState } from "react";
-import { AuthContext } from "../Context/AuthContext";
+import { useState } from "react";
+import { useAuth } from "../Context/authContextState";
 
 const Register = () => {
-  const { registerUser } = useContext(AuthContext);
+  const { registerUser } = useAuth();
 
   const {
     register,
@@ -20,19 +20,24 @@ const Register = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-const onSubmit = (data) => {
-  const result = registerUser(data);
+  const onSubmit = async (data) => {
+    setSubmitError("");
+    setIsSubmitting(true);
+    const result = await registerUser(data);
+    setIsSubmitting(false);
 
-  if (!result.success) {
-    alert(result.message);
-    return;
-  }
+    if (!result.success) {
+      setSubmitError(result.message);
+      return;
+    }
 
-  alert("Registration successful!");
+    alert("Registration successful!");
 
-  navigate("/login");
-};
+    navigate("/login");
+  };
 
   return (
     <div className="register-page">
@@ -111,6 +116,11 @@ const onSubmit = (data) => {
             className="register-form"
             onSubmit={handleSubmit(onSubmit)}
           >
+            {submitError && (
+              <p className="error-message" role="alert">
+                {submitError}
+              </p>
+            )}
 
             {/* Full Name */}
             <div className="form-group">
@@ -383,8 +393,9 @@ const onSubmit = (data) => {
             <button
               type="submit"
               className="register-button"
+              disabled={isSubmitting}
             >
-              Create Account
+              {isSubmitting ? "Creating Account..." : "Create Account"}
               <span>→</span>
             </button>
 

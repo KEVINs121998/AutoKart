@@ -1,9 +1,8 @@
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "../Css/Login.css";
-import { use, useState } from "react";
-import users from "../data/users";
-import { useAuth } from "../Context/AuthContext";
+import { useState } from "react";
+import { useAuth } from "../Context/authContextState";
 
 const Login = () => {
   const {
@@ -13,27 +12,30 @@ const Login = () => {
   } = useForm();
 
   const navigate = useNavigate();
-   const { login } = useAuth();
+  const location = useLocation();
+  const { login, authError } = useAuth();
 
   const [loginError, setLoginError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-const onSubmit = (data) => {
-  const result = login(data.email, data.password);
+  const onSubmit = async (data) => {
+    setIsSubmitting(true);
+    const result = await login(data.email, data.password);
+    setIsSubmitting(false);
 
-  if (!result.success) {
-    setLoginError(result.message);
-    return;
-  }
+    if (!result.success) {
+      setLoginError(result.message);
+      return;
+    }
 
-  setLoginError("");
-
-  if (result.user.role === "admin") {
-    navigate("/admin");
-  } else {
-    navigate("/");
-  }
-};
+    setLoginError("");
+    const returnTo = location.state?.from?.pathname;
+    navigate(
+      returnTo || (result.user.role === "admin" ? "/admin" : "/"),
+      { replace: true },
+    );
+  };
 
   return (
     <div className="login-page">
@@ -97,6 +99,11 @@ const onSubmit = (data) => {
           {/* Form */}
 
           <form className="login-form" onSubmit={handleSubmit(onSubmit)}>
+            {(loginError || authError) && (
+              <p className="login-error" role="alert">
+                {loginError || authError}
+              </p>
+            )}
             {/* Email */}
 
             <div className="login-form-group">
@@ -174,8 +181,8 @@ const onSubmit = (data) => {
 
             {/* Login Button */}
 
-            <button type="submit" className="login-button">
-              Sign In
+            <button type="submit" className="login-button" disabled={isSubmitting}>
+              {isSubmitting ? "Signing In..." : "Sign In"}
               <span>→</span>
             </button>
           </form>

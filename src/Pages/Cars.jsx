@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import cars from "../data/cars";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import apiClient, { getApiErrorMessage } from "../api/client";
 
 const Cars = () => {
   const navigate = useNavigate();
@@ -10,48 +10,84 @@ const Cars = () => {
   const [yearFilter, setYearFilter] = useState("all");
   const [sort, setSort] = useState("default");
   const [currentPage, setCurrentPage] = useState(1);
+  const [cars, setCars] = useState([]);
+  const [years, setYears] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const carsPerPage = 8;
 
-  // Get unique years
-  const years = [...new Set(cars.map((car) => car.year))].sort((a, b) => b - a);
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      const params = {};
+      if (search.trim()) params.search = search.trim();
+      if (yearFilter !== "all") params.year = Number(yearFilter);
+      if (sort !== "default") params.sort = sort;
 
-  // Search + Filter
-  let filteredCars = cars.filter((car) => {
-    const matchesSearch = car.name.toLowerCase().includes(search.toLowerCase());
+      if (priceFilter === "under5") {
+        params.maxPrice = 499999;
+      } else if (priceFilter === "5to10") {
+        params.minPrice = 500000;
+        params.maxPrice = 1000000;
+      } else if (priceFilter === "10to15") {
+        params.minPrice = 1000001;
+        params.maxPrice = 1500000;
+      } else if (priceFilter === "above15") {
+        params.minPrice = 1500001;
+      }
 
-    const matchesYear = yearFilter === "all" || car.year === Number(yearFilter);
+      setIsLoading(true);
+      setError("");
+      apiClient
+        .get("/cars", { params, signal: controller.signal })
+        .then(({ data }) => {
+          if (active) setCars(data);
+        })
+        .catch((requestError) => {
+          if (active && requestError.code !== "ERR_CANCELED") {
+            setError(
+              getApiErrorMessage(requestError, "Unable to load cars."),
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setIsLoading(false);
+        });
+    }, 250);
 
-    const matchesPrice =
-      priceFilter === "all" ||
-      (priceFilter === "under5" && car.price < 500000) ||
-      (priceFilter === "5to10" &&
-        car.price >= 500000 &&
-        car.price <= 1000000) ||
-      (priceFilter === "10to15" &&
-        car.price > 1000000 &&
-        car.price <= 1500000) ||
-      (priceFilter === "above15" && car.price > 1500000);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [search, priceFilter, yearFilter, sort]);
 
-    return matchesSearch && matchesYear && matchesPrice;
-  });
+  useEffect(() => {
+    let active = true;
 
-  // Sorting
-  if (sort === "priceLow") {
-    filteredCars.sort((a, b) => a.price - b.price);
-  }
+    apiClient
+      .get("/cars")
+      .then(({ data }) => {
+        if (active) {
+          setYears([...new Set(data.map((car) => car.year))].sort((a, b) => b - a));
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            getApiErrorMessage(requestError, "Unable to load car filter options."),
+          );
+        }
+      });
 
-  if (sort === "priceHigh") {
-    filteredCars.sort((a, b) => b.price - a.price);
-  }
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  if (sort === "newest") {
-    filteredCars.sort((a, b) => b.year - a.year);
-  }
-
-  if (sort === "oldest") {
-    filteredCars.sort((a, b) => a.year - b.year);
-  }
+  const filteredCars = cars;
 
   // Pagination
   const totalPages = Math.ceil(filteredCars.length / carsPerPage);
@@ -210,8 +246,21 @@ const Cars = () => {
           </p>
         </div>
 
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
+
+        {isLoading && (
+          <div className="text-center py-4" role="status">
+            Loading cars...
+          </div>
+        )}
+
         {/* ================= CAR GRID ================= */}
 
+        {!isLoading && !error && (
         <div className="row g-4">
           {currentCars.map((car) => (
             <div key={car.id} className="col-12 col-sm-6 col-md-4 col-lg-3">
@@ -246,10 +295,11 @@ const Cars = () => {
             </div>
           ))}
         </div>
+        )}
 
         {/* ================= NO RESULTS ================= */}
 
-        {filteredCars.length === 0 && (
+        {!isLoading && !error && filteredCars.length === 0 && (
           <div className="text-center py-5">
             <h5 className="fw-bold">No cars found</h5>
 

@@ -1,17 +1,84 @@
-import { useParams } from "react-router-dom";
-import cars from '../data/cars'
-import { useInventory } from "../Context/InventoryContext";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useInventory } from "../Context/inventoryContextState";
+import { useAuth } from "../Context/authContextState";
+import apiClient, { getApiErrorMessage } from "../api/client";
 
 const CarDetails = () => {
   const { addToInventory } = useInventory();
-const {id}=useParams()
+  const { user } = useAuth();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [car, setCar] = useState(null);
+  const [loadedId, setLoadedId] = useState(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState("");
+  const isLoading = loadedId !== id;
 
-const car= cars.find((car)=>car.id===Number(id))
+  useEffect(() => {
+    let active = true;
+
+    apiClient
+      .get(`/cars/${id}`)
+      .then(({ data }) => {
+        if (active) {
+          setCar(data);
+          setError("");
+          setLoadedId(id);
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setCar(null);
+          setLoadedId(id);
+          setError(getApiErrorMessage(requestError, "Unable to load this car."));
+        }
+      })
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!user || !car) return;
+
+    const key = `autokart:recentlyViewed:${user.id}`;
+    const viewed = localStorage.getItem(key) || "";
+    const ids = viewed ? viewed.split(",").filter(Boolean) : [];
+    const updated = [String(car.id), ...ids.filter((carId) => carId !== String(car.id))]
+      .slice(0, 20);
+    localStorage.setItem(key, updated.join(","));
+  }, [car, user]);
+
+  const handleAddToInventory = async () => {
+    if (!user) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    setIsAdding(true);
+    setError("");
+    const result = await addToInventory(car);
+    setIsAdding(false);
+    if (!result.success) setError(result.message);
+    else setError("Car added to your inventory.");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="container text-center py-5" role="status">
+        Loading car details...
+      </div>
+    );
+  }
 
   if (!car) {
     return (
       <div className="container text-center py-5">
         <h2>Car not found</h2>
+        {error && <p className="text-danger" role="alert">{error}</p>}
       </div>
     );
   }
@@ -98,6 +165,15 @@ const car= cars.find((car)=>car.id===Number(id))
 
             <div className="card-body">
 
+              {error && (
+                <div
+                  className={`alert ${error.startsWith("Car added") ? "alert-success" : "alert-danger"}`}
+                  role="status"
+                >
+                  {error}
+                </div>
+              )}
+
               <h1 className="fw-bold mb-2">
                 {car.name}
               </h1>
@@ -179,8 +255,9 @@ const car= cars.find((car)=>car.id===Number(id))
 
               {/* Button */}
               <button className="btn btn-primary btn-lg w-100 mt-4"
-              onClick={() => addToInventory(car)}>
-                Add to Inventory
+              onClick={handleAddToInventory}
+              disabled={isAdding}>
+                {isAdding ? "Adding..." : "Add to Inventory"}
               </button>
 
             </div>

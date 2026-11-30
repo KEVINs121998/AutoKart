@@ -1,13 +1,10 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import apiClient, { getApiErrorMessage } from "../api/client";
 
 const SellCar = () => {
   const navigate = useNavigate();
-
-  // Get logged-in user
-  const loggedInUser =
-    JSON.parse(localStorage.getItem("loggedInUser")) || {};
 
   const [formData, setFormData] = useState({
     carName: "",
@@ -24,6 +21,8 @@ const SellCar = () => {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -36,61 +35,42 @@ const SellCar = () => {
     const file = e.target.files[0];
 
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setSubmitError("Choose an image smaller than 5 MB.");
+      e.target.value = "";
+      return;
+    }
 
     const reader = new FileReader();
 
     reader.onload = () => {
-      setFormData({
-        ...formData,
-        image: reader.result,
-      });
+      setFormData((current) => ({ ...current, image: reader.result }));
+      setSubmitError("");
     };
 
+    reader.onerror = () => setSubmitError("Unable to read the selected image.");
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    // Get existing sell requests
-    const existingRequests =
-      JSON.parse(localStorage.getItem("sellRequests")) || [];
-
-    // Create new sell request
-    const newRequest = {
-      id: Date.now(),
-
-      // Automatically get details from logged-in user
-      customerName:
-        loggedInUser.name ||
-        loggedInUser.fullName ||
-        "",
-
-      email: loggedInUser.email || "",
-
-      phone:
-        loggedInUser.phone ||
-        loggedInUser.mobile ||
-        "",
-
-      // Car details
-      ...formData,
-
-      status: "Pending",
-
-      submittedOn: new Date().toISOString(),
-    };
-
-    // Save request
-    localStorage.setItem(
-      "sellRequests",
-      JSON.stringify([
-        ...existingRequests,
-        newRequest,
-      ])
-    );
-
-    setSubmitted(true);
+    setSubmitError("");
+    setIsSubmitting(true);
+    try {
+      await apiClient.post("/sell-requests", {
+        ...formData,
+        year: Number(formData.year),
+        km: Number(formData.km),
+        expectedPrice: Number(formData.expectedPrice),
+      });
+      setSubmitted(true);
+    } catch (requestError) {
+      setSubmitError(
+        getApiErrorMessage(requestError, "Unable to submit your car for sale."),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -167,6 +147,11 @@ const SellCar = () => {
             <div className="card-body p-4 p-md-5">
 
               <form onSubmit={handleSubmit}>
+                {submitError && (
+                  <div className="alert alert-danger" role="alert">
+                    {submitError}
+                  </div>
+                )}
 
                 <h5 className="fw-bold mb-4">
                   Car Details
@@ -466,6 +451,7 @@ const SellCar = () => {
                     className="form-control"
                     accept="image/*"
                     onChange={handleImageChange}
+                    max="5242880"
                     required
                   />
 
@@ -486,8 +472,9 @@ const SellCar = () => {
                 <button
                   type="submit"
                   className="btn btn-primary btn-lg w-100"
+                  disabled={isSubmitting}
                 >
-                  Submit Car for Sale
+                  {isSubmitting ? "Submitting..." : "Submit Car for Sale"}
                 </button>
 
               </form>

@@ -1,7 +1,45 @@
-import React from "react";
+import { useState } from "react";
+import apiClient, { getApiErrorMessage } from "../api/client";
 import "../Css/Contact.css";
 
 const Contact = () => {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    message: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState({ type: "", message: "" });
+
+  const handleChange = (event) => {
+    setFormData((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
+    }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setFeedback({ type: "", message: "" });
+    try {
+      await apiClient.post("/enquiries", formData);
+      setFormData({ name: "", email: "", phone: "", message: "" });
+      setFeedback({
+        type: "success",
+        message: "Your message has been sent successfully.",
+      });
+    } catch (requestError) {
+      setFeedback({
+        type: "danger",
+        message: getApiErrorMessage(requestError, "Unable to send your message."),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="container py-5">
 
@@ -65,7 +103,12 @@ const Contact = () => {
               Send Us a Message
             </h3>
 
-            <form>
+            <form onSubmit={handleSubmit}>
+              {feedback.message && (
+                <div className={`alert alert-${feedback.type}`} role="status">
+                  {feedback.message}
+                </div>
+              )}
 
               <div className="mb-3">
                 <label className="form-label">
@@ -74,8 +117,13 @@ const Contact = () => {
 
                 <input
                   type="text"
+                  name="name"
                   className="form-control"
                   placeholder="Enter your name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  maxLength="100"
+                  required
                 />
               </div>
 
@@ -86,8 +134,13 @@ const Contact = () => {
 
                 <input
                   type="email"
+                  name="email"
                   className="form-control"
                   placeholder="Enter your email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  maxLength="150"
+                  required
                 />
               </div>
 
@@ -98,8 +151,12 @@ const Contact = () => {
 
                 <input
                   type="tel"
+                  name="phone"
                   className="form-control"
                   placeholder="Enter your phone number"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  maxLength="20"
                 />
               </div>
 
@@ -112,14 +169,20 @@ const Contact = () => {
                   className="form-control"
                   rows="5"
                   placeholder="Write your message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  maxLength="3000"
+                  required
                 ></textarea>
               </div>
 
               <button
                 type="submit"
                 className="btn btn-primary"
+                disabled={isSubmitting}
               >
-                Send Message
+                {isSubmitting ? "Sending..." : "Send Message"}
               </button>
 
             </form>

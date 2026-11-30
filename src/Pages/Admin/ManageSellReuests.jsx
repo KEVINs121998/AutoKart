@@ -1,47 +1,72 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import apiClient, { getApiErrorMessage } from "../../api/client";
 
 const ManageSellRequests = () => {
-  const [requests, setRequests] = useState(() => {
-    return JSON.parse(localStorage.getItem("sellRequests")) || [];
-  });
+  const [requests, setRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const handleStatus = (id, status) => {
-    const updatedRequests = requests.map((request) =>
-      request.id === id
-        ? { ...request, status }
-        : request
-    );
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/admin/sell-requests")
+      .then(({ data }) => {
+        if (active) setRequests(data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            getApiErrorMessage(requestError, "Unable to load sell requests."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
-    setRequests(updatedRequests);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    localStorage.setItem(
-      "sellRequests",
-      JSON.stringify(updatedRequests)
-    );
+  const handleStatus = async (id, status) => {
+    setError("");
+    try {
+      const { data } = await apiClient.patch(
+        `/admin/sell-requests/${id}/status`,
+        { status },
+      );
+      setRequests((previous) =>
+        previous.map((request) => (request.id === id ? data : request)),
+      );
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(requestError, "Unable to update sell request status."),
+      );
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this request?")) {
       return;
     }
 
-    const updatedRequests = requests.filter(
-      (request) => request.id !== id
-    );
-
-    setRequests(updatedRequests);
-
-    localStorage.setItem(
-      "sellRequests",
-      JSON.stringify(updatedRequests)
-    );
+    setError("");
+    try {
+      await apiClient.delete(`/admin/sell-requests/${id}`);
+      setRequests((previous) => previous.filter((request) => request.id !== id));
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, "Unable to delete this request."));
+    }
   };
 
   return (
     <div className="container py-4">
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {isLoading && <div className="text-center py-4" role="status">Loading sell requests...</div>}
       <h2 className="fw-bold mb-4">Manage Sell Requests</h2>
 
-      {requests.length === 0 ? (
+      {!isLoading && !error && requests.length === 0 ? (
         <div className="alert alert-info">
           No sell requests available.
         </div>

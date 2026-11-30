@@ -1,15 +1,17 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../Context/AuthContext";
+import { Collapse } from "bootstrap";
+import { useAuth } from "../Context/authContextState";
 import '../Css/Navbar.css'
-import { useInventory } from "../Context/InventoryContext";
+import { useInventory } from "../Context/inventoryContextState";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const { inventory } = useInventory();
   const navigate=useNavigate()
 
-const handleLogout = () => {
-  logout();
+const handleLogout = async () => {
+  const result = await logout();
+  if (!result.success) window.alert(result.message);
   navigate("/login");
 };
 
@@ -17,7 +19,7 @@ const closeNavbar = () => {
   const navbar = document.getElementById("navbarContent");
 
   if (navbar && navbar.classList.contains("show")) {
-    const bsCollapse = window.bootstrap.Collapse.getInstance(navbar);
+    const bsCollapse = Collapse.getInstance(navbar);
 
     if (bsCollapse) {
       bsCollapse.hide();
@@ -185,7 +187,7 @@ onClick={closeNavbar}
                       <li>
                         <Link
                           className="dropdown-item admin-link"
-                          to="/admin/dashboard"
+                          to="/admin"
                         >
                           <i className="bi bi-speedometer2 me-2"></i>
                           Admin Dashboard

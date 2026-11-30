@@ -1,13 +1,40 @@
 
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import cars from "../data/cars";
+import apiClient, { getApiErrorMessage } from "../api/client";
 import "../Css/Home.css";
 
 const Home = () => {
   const navigate = useNavigate();
+  const [featuredCars, setFeaturedCars] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // Show only 8 cars on Home page
-  const featuredCars = cars.slice(0, 8);
+  useEffect(() => {
+    let active = true;
+
+    apiClient
+      .get("/cars")
+      .then(({ data }) => {
+        if (active) {
+          setFeaturedCars(data.slice(0, 8));
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getApiErrorMessage(requestError, "Unable to load featured cars."));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>
@@ -171,6 +198,20 @@ const Home = () => {
 
 
           <div className="row g-4">
+
+            {isLoading && (
+              <div className="col-12 text-center" role="status">
+                Loading featured cars...
+              </div>
+            )}
+
+            {error && (
+              <div className="col-12">
+                <div className="alert alert-danger" role="alert">
+                  {error}
+                </div>
+              </div>
+            )}
 
             {featuredCars.map((car) => (
 

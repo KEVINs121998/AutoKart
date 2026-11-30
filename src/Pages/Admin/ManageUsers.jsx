@@ -1,13 +1,32 @@
-import React, { useContext, useState } from "react";
-import { AuthContext } from "../../Context/AuthContext";
+import { useEffect, useState } from "react";
+import apiClient, { getApiErrorMessage } from "../../api/client";
 
 const ManageUsers = () => {
-  const {
-    users,
-    deleteUser,
-  } = useContext(AuthContext);
-
+  const [users, setUsers] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/admin/users")
+      .then(({ data }) => {
+        if (active) setUsers(data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getApiErrorMessage(requestError, "Unable to load users."));
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Search users
   const filteredUsers = users.filter((user) => {
@@ -21,7 +40,7 @@ const ManageUsers = () => {
   });
 
   // Delete user
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     const selectedUser = users.find(
       (user) => user.id === id
     );
@@ -38,13 +57,22 @@ const ManageUsers = () => {
 
     if (!confirmDelete) return;
 
-    deleteUser(id);
+    setError("");
+    try {
+      await apiClient.delete(`/admin/users/${id}`);
+      setUsers((previous) => previous.filter((user) => user.id !== id));
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, "Unable to delete this user."));
+    }
   };
 
   return (
     <div className="container-fluid py-4 px-3 px-md-4">
 
       {/* Header */}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {isLoading && <div className="text-center py-4" role="status">Loading users...</div>}
+
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
 
         <div>

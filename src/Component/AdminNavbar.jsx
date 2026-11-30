@@ -1,25 +1,26 @@
 
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../Context/AuthContext";
+import { Collapse } from "bootstrap";
+import { useAuth } from "../Context/authContextState";
 import "../Css/AdminNavbar.css";
 
 const AdminNavbar = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    const result = await logout();
+    if (!result.success) window.alert(result.message);
     navigate("/login");
   };
 
   const closeNavbar = () => {
-  const navbar = document.getElementById("adminNavbar");
+    const navbar = document.getElementById("adminNavbar");
 
-  if (navbar) {
-    const bsCollapse = window.bootstrap.Collapse.getOrCreateInstance(navbar);
-    bsCollapse.hide();
-  }
-};
+    if (navbar) {
+      Collapse.getOrCreateInstance(navbar).hide();
+    }
+  };
 
   return (
     <nav className="navbar navbar-expand-lg bg-white shadow-sm sticky-top">

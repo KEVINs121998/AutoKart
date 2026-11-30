@@ -1,35 +1,58 @@
-import React from "react";
-import cars from "../../data/cars";
-import users from "../../data/users";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import apiClient, { getApiErrorMessage } from "../../api/client";
 
 const AdminDashboard = () => {
-  const totalCars = cars.length;
-
-  const goodCars = cars.filter(
-    (car) => car.condition === "Good"
-  ).length;
-
-  const damagedCars = cars.filter(
-    (car) =>
-      car.condition === "Accidental" ||
-      car.condition === "Flooded"
-  ).length;
-
-  const totalUsers = users.filter(
-    (user) => user.role === "user"
-  ).length;
-
-  const averagePrice =
-    cars.reduce((total, car) => total + car.price, 0) /
-    cars.length;
+  const [dashboard, setDashboard] = useState(null);
+  const [cars, setCars] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const formatPrice = (price) => {
-    return `₹${(price / 100000).toFixed(2)} L`;
+    return `₹${(Number(price || 0) / 100000).toFixed(2)} L`;
   };
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([
+      apiClient.get("/admin/dashboard"),
+      apiClient.get("/admin/cars"),
+    ])
+      .then(([dashboardResponse, carsResponse]) => {
+        if (active) {
+          setDashboard(dashboardResponse.data);
+          setCars(carsResponse.data);
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            getApiErrorMessage(requestError, "Unable to load the admin dashboard."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const totalCars = dashboard?.totalCars || 0;
+  const goodCars = dashboard?.goodCars || 0;
+  const damagedCars = dashboard?.damagedCars || 0;
+  const totalUsers = dashboard?.totalUsers || 0;
+  const averagePrice = dashboard?.averagePrice || 0;
+  const recentCars = dashboard?.recentCars || [];
 
   return (
     <div className="container-fluid py-4 px-3 px-md-4">
+
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {isLoading && <div className="text-center py-4" role="status">Loading dashboard...</div>}
 
       {/* Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
@@ -174,7 +197,7 @@ const AdminDashboard = () => {
 
                 <tbody>
 
-                  {cars.slice(-5).reverse().map((car) => (
+                  {recentCars.map((car) => (
 
                     <tr key={car.id}>
 
@@ -272,11 +295,7 @@ const AdminDashboard = () => {
                 <span>Accidental</span>
 
                 <strong>
-                  {
-                    cars.filter(
-                      (car) => car.condition === "Accidental"
-                    ).length
-                  }
+                  {cars.filter((car) => car.condition === "Accidental").length}
                 </strong>
 
               </div>
@@ -285,11 +304,7 @@ const AdminDashboard = () => {
                 <span>Flooded</span>
 
                 <strong>
-                  {
-                    cars.filter(
-                      (car) => car.condition === "Flooded"
-                    ).length
-                  }
+                  {cars.filter((car) => car.condition === "Flooded").length}
                 </strong>
 
               </div>

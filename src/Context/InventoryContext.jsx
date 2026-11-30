@@ -1,50 +1,159 @@
-import { createContext, useContext, useEffect, useState } from "react";
-
-const InventoryContext = createContext();
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+import apiClient, { getApiErrorMessage } from "../api/client";
+import { useAuth } from "./authContextState";
+import { InventoryContext } from "./inventoryContextState";
 
 export const InventoryProvider = ({ children }) => {
-const [inventory, setInventory] = useState([]);
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const [inventory, setInventory] = useState([]);
+  const [inventoryOwnerId, setInventoryOwnerId] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorState, setErrorState] = useState({ userId: null, message: "" });
+  const isLoadingInventory =
+    Boolean(user) && (isLoading || inventoryOwnerId !== user.id);
+  const visibleInventory =
+    user && inventoryOwnerId === user.id ? inventory : [];
+  const error =
+    user && errorState.userId === user.id ? errorState.message : "";
 
-  // Save inventory whenever it changes
+  const refreshInventory = useCallback(async () => {
+    if (!user) {
+      setInventory([]);
+      return [];
+    }
+
+    setIsLoading(true);
+    try {
+      const { data } = await apiClient.get("/inventory");
+      setInventory(data);
+      setInventoryOwnerId(user.id);
+      setErrorState({ userId: user.id, message: "" });
+      return data;
+    } catch (requestError) {
+      setErrorState({
+        userId: user.id,
+        message: getApiErrorMessage(requestError, "Unable to load your inventory."),
+      });
+      throw requestError;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
-    localStorage.setItem("inventory", JSON.stringify(inventory));
-  }, [inventory]);
+    let active = true;
 
-  // Add car
-  const addToInventory = (car) => {
-    setInventory((prev) => {
-      const alreadyExists = prev.some((item) => item.id === car.id);
+    if (isAuthLoading || !user) {
+      return () => {
+        active = false;
+      };
+    }
 
-      if (alreadyExists) {
-        alert("Car is already in your inventory");
-        return prev;
-      }
+    apiClient
+      .get("/inventory")
+      .then(({ data }) => {
+        if (active) {
+          setInventory(data);
+          setInventoryOwnerId(user.id);
+          setErrorState({ userId: user.id, message: "" });
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setErrorState({
+            userId: user.id,
+            message: getApiErrorMessage(
+              requestError,
+              "Unable to load your inventory.",
+            ),
+          });
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
 
-      return [...prev, car];
-    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthLoading, user]);
+
+  const addToInventory = async (car) => {
+    if (!user) {
+      return { success: false, message: "Sign in to save cars to your inventory." };
+    }
+
+    try {
+      const { data } = await apiClient.post(`/inventory/${car.id}`);
+      setInventory((currentInventory) => {
+        const currentUserInventory =
+          inventoryOwnerId === user.id ? currentInventory : [];
+        if (currentUserInventory.some((item) => item.id === data.id)) {
+          return currentUserInventory;
+        }
+        return [...currentUserInventory, data];
+      });
+      setInventoryOwnerId(user.id);
+      setErrorState({ userId: user.id, message: "" });
+      return { success: true };
+    } catch (requestError) {
+      const message = getApiErrorMessage(
+        requestError,
+        "Unable to add this car to your inventory.",
+      );
+      setErrorState({ userId: user.id, message });
+      return { success: false, message };
+    }
   };
 
-  // Remove car
-  const removeFromInventory = (id) => {
-    setInventory((prev) =>
-      prev.filter((car) => car.id !== id)
-    );
+  const removeFromInventory = async (id) => {
+    if (!user) {
+      return { success: false, message: "Sign in to update your inventory." };
+    }
+
+    try {
+      await apiClient.delete(`/inventory/${id}`);
+      setInventory((currentInventory) =>
+        inventoryOwnerId === user.id
+          ? currentInventory.filter((car) => car.id !== id)
+          : currentInventory,
+      );
+      setErrorState({ userId: user.id, message: "" });
+      return { success: true };
+    } catch (requestError) {
+      const message = getApiErrorMessage(
+        requestError,
+        "Unable to remove this car from your inventory.",
+      );
+      setErrorState({ userId: user.id, message });
+      return { success: false, message };
+    }
+  };
+
+  const clearInventory = () => {
+    setInventory([]);
+    setInventoryOwnerId(user?.id ?? null);
   };
 
   return (
     <InventoryContext.Provider
       value={{
- inventory,
-    setInventory,
-    addToInventory,
-    removeFromInventory,
+        inventory: visibleInventory,
+        isLoading: isLoadingInventory,
+        error,
+        addToInventory,
+        removeFromInventory,
+        refreshInventory,
+        clearInventory,
       }}
     >
       {children}
     </InventoryContext.Provider>
   );
-};
-
-export const useInventory = () => {
-  return useContext(InventoryContext);
 };

@@ -1,17 +1,53 @@
-import React, { useContext, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../Context/AuthContext";
+import { useAuth } from "../Context/authContextState";
+import { useInventory } from "../Context/inventoryContextState";
+import apiClient, { getApiErrorMessage } from "../api/client";
 
 const UserDashboard = () => {
   const navigate = useNavigate();
-
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout, updateCurrentUser } = useAuth();
+  const { inventory } = useInventory();
 
   const [editing, setEditing] = useState(false);
   const [profile, setProfile] = useState(user);
+  const [bookingsCount, setBookingsCount] = useState(0);
+  const [isLoadingBookings, setIsLoadingBookings] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/bookings/me")
+      .then(({ data }) => {
+        if (active) setBookingsCount(data.length);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            getApiErrorMessage(requestError, "Unable to load your bookings."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingBookings(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const viewedCars = user
+    ? localStorage.getItem(`autokart:recentlyViewed:${user.id}`) || ""
+    : "";
+  const recentlyViewedCount = viewedCars
+    ? viewedCars.split(",").filter(Boolean).length
+    : 0;
 
   if (!user) {
-    navigate("/login");
+    navigate("/login", { replace: true });
     return null;
   }
 
@@ -22,13 +58,30 @@ const UserDashboard = () => {
     });
   };
 
-  const handleSave = () => {
-    setEditing(false);
-    alert("Profile updated successfully!");
+  const handleSave = async () => {
+    setIsSaving(true);
+    setError("");
+    try {
+      await updateCurrentUser({
+        name: profile.name,
+        pno: profile.pno,
+        city: profile.city,
+        address: profile.address,
+      });
+      setEditing(false);
+      alert("Profile updated successfully!");
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(requestError, "Unable to save your profile."),
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    const result = await logout();
+    if (!result.success) window.alert(result.message);
     navigate("/login");
   };
 
@@ -43,6 +96,12 @@ const UserDashboard = () => {
           Manage your account and car booking details
         </p>
       </div>
+
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="row g-4">
 
@@ -126,6 +185,8 @@ const UserDashboard = () => {
                   value={profile.name || ""}
                   onChange={handleChange}
                   disabled={!editing}
+                  minLength="3"
+                  maxLength="100"
                 />
 
               </div>
@@ -161,6 +222,8 @@ const UserDashboard = () => {
                   value={profile.pno || ""}
                   onChange={handleChange}
                   disabled={!editing}
+                  pattern="[6-9][0-9]{9}"
+                  required
                 />
 
               </div>
@@ -179,6 +242,9 @@ const UserDashboard = () => {
                   value={profile.city || ""}
                   onChange={handleChange}
                   disabled={!editing}
+                  minLength="2"
+                  maxLength="150"
+                  required
                 />
 
               </div>
@@ -197,6 +263,9 @@ const UserDashboard = () => {
                   value={profile.address || ""}
                   onChange={handleChange}
                   disabled={!editing}
+                  minLength="10"
+                  maxLength="500"
+                  required
                 />
 
               </div>
@@ -208,8 +277,9 @@ const UserDashboard = () => {
               <button
                 className="btn btn-success mt-4"
                 onClick={handleSave}
+                disabled={isSaving}
               >
-                Save Changes
+                {isSaving ? "Saving..." : "Save Changes"}
               </button>
             )}
 
@@ -228,7 +298,9 @@ const UserDashboard = () => {
               My Bookings
             </h6>
 
-            <h2 className="fw-bold">3</h2>
+            <h2 className="fw-bold">
+              {isLoadingBookings ? "…" : bookingsCount}
+            </h2>
 
             <p className="mb-0 text-muted">
               Total car bookings
@@ -242,7 +314,7 @@ const UserDashboard = () => {
               Saved Cars
             </h6>
 
-            <h2 className="fw-bold">5</h2>
+            <h2 className="fw-bold">{inventory.length}</h2>
 
             <p className="mb-0 text-muted">
               Cars added to favorites
@@ -256,7 +328,7 @@ const UserDashboard = () => {
               Recently Viewed
             </h6>
 
-            <h2 className="fw-bold">8</h2>
+            <h2 className="fw-bold">{recentlyViewedCount}</h2>
 
             <p className="mb-0 text-muted">
               Cars recently viewed

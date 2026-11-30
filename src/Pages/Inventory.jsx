@@ -1,9 +1,21 @@
-import { useInventory } from "../Context/InventoryContext";
+import { useInventory } from "../Context/inventoryContextState";
 import { Link, useNavigate } from "react-router-dom";
 
 const Inventory = () => {
-  const { inventory, removeFromInventory } = useInventory();
+  const {
+    inventory,
+    isLoading,
+    error,
+    removeFromInventory,
+  } = useInventory();
   const navigate = useNavigate();
+
+  const handleRemove = async (id) => {
+    const result = await removeFromInventory(id);
+    if (!result.success) {
+      window.alert(result.message);
+    }
+  };
 
   // Calculate total amount
   const totalAmount = inventory.reduce(
@@ -33,6 +45,14 @@ const Inventory = () => {
         /* Empty Inventory */
         <div className="text-center py-5">
 
+          {isLoading ? (
+            <p role="status">Loading your inventory...</p>
+          ) : error ? (
+            <div className="alert alert-danger" role="alert">{error}</div>
+          ) : null}
+
+          {!isLoading && !error && (
+            <>
           <h3 className="fw-bold">
             Your inventory is empty
           </h3>
@@ -44,6 +64,8 @@ const Inventory = () => {
           <Link to="/cars" className="btn btn-primary">
             Browse Cars
           </Link>
+            </>
+          )}
 
         </div>
 
@@ -98,9 +120,7 @@ const Inventory = () => {
 
                       <button
                         className="btn btn-outline-danger"
-                        onClick={() =>
-                          removeFromInventory(car.id)
-                        }
+                        onClick={() => handleRemove(car.id)}
                       >
                         Remove
                       </button>

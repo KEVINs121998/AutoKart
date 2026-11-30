@@ -1,60 +1,65 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import apiClient, { getApiErrorMessage } from "../../api/client";
 
 const ManageBookings = () => {
-const today = new Date().toISOString().split("T")[0];
-
-const [bookings, setBookings] = useState(() => {
-  const savedBookings =
-    JSON.parse(localStorage.getItem("bookings")) || [];
-
-  return savedBookings.filter(
-    (booking) => booking.bookingDate >= today
-  );
-});
+  const [bookings, setBookings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
   const [selectedBooking, setSelectedBooking] = useState(null);
 
-const filteredBookings = bookings.filter(
-  (booking) =>
-    booking.customerName
-      .toLowerCase()
-      .includes(search.toLowerCase()) ||
-    booking.email
-      .toLowerCase()
-      .includes(search.toLowerCase()) ||
-    booking.carName
-      .toLowerCase()
-      .includes(search.toLowerCase()) ||
-    booking.phone
-      .toString()
-      .includes(search)
-);
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/admin/bookings")
+      .then(({ data }) => {
+        if (active) setBookings(data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getApiErrorMessage(requestError, "Unable to load bookings."));
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const normalizedSearch = search.toLowerCase();
+  const filteredBookings = bookings.filter((booking) =>
+    [booking.customerName, booking.email, booking.carName, booking.phone]
+      .some((value) => String(value || "").toLowerCase().includes(normalizedSearch)),
+  );
 
   const formatPrice = (price) => {
     return `₹${price.toLocaleString("en-IN")}`;
   };
 
-const handleDelete = (id) => {
-  if (window.confirm("Are you sure you want to delete this booking?")) {
+  const formatDate = (date) =>
+    date ? new Date(`${date}T00:00:00`).toLocaleDateString("en-IN") : "";
 
-    setBookings((prev) => {
-      const updatedBookings = prev.filter(
-        (booking) => booking.id !== id
-      );
-
-      localStorage.setItem(
-        "bookings",
-        JSON.stringify(updatedBookings)
-      );
-
-      return updatedBookings;
-    });
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this booking?")) return;
+    setError("");
+    try {
+      await apiClient.delete(`/admin/bookings/${id}`);
+      setBookings((previous) => previous.filter((booking) => booking.id !== id));
+      setSelectedBooking(null);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, "Unable to delete this booking."));
+    }
   }
-};
 
   return (
     <div className="container-fluid py-4">
+
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {isLoading && <div className="text-center py-4" role="status">Loading bookings...</div>}
 
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -129,7 +134,7 @@ const handleDelete = (id) => {
                       </td>
 
                       <td>
-                        {booking.bookingDate}
+                        {formatDate(booking.bookingDate)}
                       </td>
 
                       <td>
@@ -139,7 +144,7 @@ const handleDelete = (id) => {
                       </td>
 
                       <td>
-                        {booking.createdAt}
+                        {formatDate(booking.createdAt)}
                       </td>
 
                       <td>
@@ -250,7 +255,7 @@ const handleDelete = (id) => {
 
                 <p className="mb-1">
                   <strong>Booking Date:</strong>{" "}
-                  {selectedBooking.bookingDate}
+                  {formatDate(selectedBooking.bookingDate)}
                 </p>
 
                 <p className="mb-1">
@@ -260,7 +265,7 @@ const handleDelete = (id) => {
 
                 <p className="mb-0">
                   <strong>Booked On:</strong>{" "}
-                  {selectedBooking.createdAt}
+                  {formatDate(selectedBooking.createdAt)}
                 </p>
 
               </div>

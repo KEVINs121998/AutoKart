@@ -1,55 +1,86 @@
-import React, { useState } from "react";
-import enquiriesData from "../../data/enquiries";
+import { useEffect, useState } from "react";
+import apiClient, { getApiErrorMessage } from "../../api/client";
 
 const ManageEnquiries = () => {
-  const [enquiries, setEnquiries] =
-    useState(enquiriesData);
+  const [enquiries, setEnquiries] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
   const [selectedEnquiry, setSelectedEnquiry] =
     useState(null);
 
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/admin/enquiries")
+      .then(({ data }) => {
+        if (active) setEnquiries(data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            getApiErrorMessage(requestError, "Unable to load enquiries."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const normalizedSearch = search.toLowerCase();
   const filteredEnquiries = enquiries.filter(
     (enquiry) =>
-      enquiry.name
-        .toLowerCase()
-        .includes(search.toLowerCase()) ||
-      enquiry.email
-        .toLowerCase()
-        .includes(search.toLowerCase()) ||
-      enquiry.subject
-        .toLowerCase()
-        .includes(search.toLowerCase())
+      [enquiry.name, enquiry.email, enquiry.subject]
+        .some((value) => String(value || "").toLowerCase().includes(normalizedSearch))
   );
 
-  const updateStatus = (id, status) => {
-    setEnquiries((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, status }
-          : item
-      )
-    );
+  const updateStatus = async (id, status) => {
+    setError("");
+    try {
+      const { data } = await apiClient.patch(`/admin/enquiries/${id}/status`, {
+        status,
+      });
+      setEnquiries((previous) =>
+        previous.map((item) => (item.id === id ? data : item)),
+      );
+      setSelectedEnquiry(data);
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(requestError, "Unable to update enquiry status."),
+      );
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this enquiry?"
     );
 
     if (!confirmDelete) return;
 
-    setEnquiries((prev) =>
-      prev.filter((item) => item.id !== id)
-    );
-
-    setSelectedEnquiry(null);
+    setError("");
+    try {
+      await apiClient.delete(`/admin/enquiries/${id}`);
+      setEnquiries((previous) => previous.filter((item) => item.id !== id));
+      setSelectedEnquiry(null);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, "Unable to delete this enquiry."));
+    }
   };
 
   return (
     <div className="container-fluid py-4 px-3 px-md-4">
 
       {/* Header */}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {isLoading && <div className="text-center py-4" role="status">Loading enquiries...</div>}
+
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
 
         <div>
@@ -211,7 +242,9 @@ const ManageEnquiries = () => {
                       </td>
 
                       <td>
-                        {enquiry.date}
+                        {enquiry.date
+                          ? new Date(`${enquiry.date}T00:00:00`).toLocaleDateString("en-IN")
+                          : ""}
                       </td>
 
                       <td>
@@ -378,19 +411,9 @@ const ManageEnquiries = () => {
                   <select
                     className="form-select mt-1"
                     value={selectedEnquiry.status}
-                    onChange={(e) => {
-
-                      updateStatus(
-                        selectedEnquiry.id,
-                        e.target.value
-                      );
-
-                      setSelectedEnquiry({
-                        ...selectedEnquiry,
-                        status: e.target.value,
-                      });
-
-                    }}
+                    onChange={(e) =>
+                      updateStatus(selectedEnquiry.id, e.target.value)
+                    }
                   >
                     <option>New</option>
                     <option>Read</option>
