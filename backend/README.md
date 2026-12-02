@@ -20,9 +20,9 @@ $env:ADMIN_PASSWORD = "choose-a-strong-password"
 mvn spring-boot:run
 ```
 
-The database schema is created/updated by JPA in development. The optional `ADMIN_*` values create an administrator account on startup; no public registration can create an admin. Set a private `JWT_SECRET` (at least 32 characters) before deployment. `FRONTEND_URL` defaults to `http://localhost:5173`.
+The database schema is created/updated by JPA in development. The optional `ADMIN_*` values create an administrator account on startup; no public registration can create an admin. `FRONTEND_URL` defaults to `http://localhost:5173`.
 
-The API listens on `http://localhost:8080`. The React app uses `VITE_API_BASE_URL` (default `http://localhost:8080/api`) and sends requests with credentials. Login sets an HttpOnly cookie named `AUTOKART_TOKEN`; the token is never returned in JSON. `FRONTEND_URL` must exactly match the frontend origin. For cross-site HTTPS deployments, set `AUTH_COOKIE_SECURE=true` and `AUTH_COOKIE_SAME_SITE=None`; retain `Lax` for local development.
+The API listens on `http://localhost:8080`. The React app uses `VITE_API_BASE_URL` (default `http://localhost:8080/api`) and sends requests with credentials. Successful login creates a server-side session using an HttpOnly `JSESSIONID` cookie; BCrypt is used to store password hashes. Sessions expire after 24 hours by default (`AUTH_SESSION_TIMEOUT` can override this). `FRONTEND_URL` must exactly match the frontend origin. For cross-site HTTPS deployments, set `AUTH_COOKIE_SECURE=true` and `AUTH_COOKIE_SAME_SITE=None`; retain `Lax` for local development.
 
 Checkout creates database bookings from the signed-in user's inventory. There is no payment provider integration; the app does not collect or store card number, expiry, or CVV data.
 
@@ -31,8 +31,8 @@ Checkout creates database bookings from the signed-in user's inventory. There is
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | Register customer (`fname`, `address`, `city`, `email`, `pno`, `password`, `cpassword`, `terms`) |
-| POST | `/api/auth/login` | Public | Sign in; sets the HttpOnly cookie and returns user data |
-| POST | `/api/auth/logout` | Public | Clear the auth cookie |
+| POST | `/api/auth/login` | Public | Sign in; creates a server-side session and returns user data |
+| POST | `/api/auth/logout` | Public | Invalidate the current session |
 | GET | `/api/auth/me` | Signed in | Return current user |
 | PUT | `/api/users/me` | Signed in | Update name, phone (`pno`), city, and address |
 | GET | `/api/cars` | Public | List available cars; accepts `search`, `condition`, `year`, `minPrice`, `maxPrice`, and `sort` (`priceLow`, `priceHigh`, `newest`, `oldest`) |

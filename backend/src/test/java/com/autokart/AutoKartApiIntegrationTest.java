@@ -4,20 +4,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.autokart.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.autokart.repository.UserRepository;
-import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -28,7 +27,6 @@ import org.springframework.test.web.servlet.MvcResult;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "app.jwt.secret=integration-test-secret-key-at-least-32-characters",
         "app.admin.name=Test Admin",
         "app.admin.email=admin@example.com",
         "app.admin.password=admin-test-password"
@@ -101,23 +99,18 @@ class AutoKartApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("test.customer@example.com"))
                 .andExpect(jsonPath("$.token").doesNotExist())
-                .andExpect(cookie().exists("AUTOKART_TOKEN"))
                 .andReturn();
 
-        String setCookieHeader = loginResult.getResponse().getHeader("Set-Cookie");
-        org.junit.jupiter.api.Assertions.assertNotNull(setCookieHeader);
-        org.junit.jupiter.api.Assertions.assertTrue(setCookieHeader.contains("HttpOnly"));
-        org.junit.jupiter.api.Assertions.assertTrue(setCookieHeader.contains("SameSite=Lax"));
-        String cookieValue = setCookieHeader.substring(
-                "AUTOKART_TOKEN=".length(), setCookieHeader.indexOf(';'));
-        Cookie tokenCookie = new Cookie("AUTOKART_TOKEN", cookieValue);
+        MockHttpSession userSession =
+                (MockHttpSession) loginResult.getRequest().getSession(false);
+        org.junit.jupiter.api.Assertions.assertNotNull(userSession);
 
-        mockMvc.perform(get("/api/auth/me").cookie(tokenCookie))
+        mockMvc.perform(get("/api/auth/me").session(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Test Customer"));
 
         mockMvc.perform(put("/api/users/me")
-                        .cookie(tokenCookie)
+                        .session(userSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -138,55 +131,55 @@ class AutoKartApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.img.length()").value(4));
 
-        mockMvc.perform(post("/api/inventory/1").cookie(tokenCookie))
+        mockMvc.perform(post("/api/inventory/1").session(userSession))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
 
-        mockMvc.perform(post("/api/inventory/1").cookie(tokenCookie))
+        mockMvc.perform(post("/api/inventory/1").session(userSession))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(post("/api/bookings/checkout").cookie(tokenCookie))
+        mockMvc.perform(post("/api/bookings/checkout").session(userSession))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$[0].carName").value("Maruti Swift"))
                 .andExpect(jsonPath("$[0].customerName").value("Updated Customer"));
 
-        mockMvc.perform(get("/api/bookings/me").cookie(tokenCookie))
+        mockMvc.perform(get("/api/bookings/me").session(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
-        mockMvc.perform(get("/api/inventory").cookie(tokenCookie))
+        mockMvc.perform(get("/api/inventory").session(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
-        mockMvc.perform(post("/api/inventory/1").cookie(tokenCookie))
+        mockMvc.perform(post("/api/inventory/1").session(userSession))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(get("/api/admin/cars").cookie(tokenCookie))
+        mockMvc.perform(get("/api/admin/cars").session(userSession))
                 .andExpect(status().isForbidden());
 
-        Cookie adminCookie = loginAdmin();
-        MvcResult bookingResult = mockMvc.perform(get("/api/bookings/me").cookie(tokenCookie))
+        MockHttpSession adminSession = loginAdmin();
+        MvcResult bookingResult = mockMvc.perform(get("/api/bookings/me").session(userSession))
                 .andExpect(status().isOk())
                 .andReturn();
         long bookingId = objectMapper.readTree(
                 bookingResult.getResponse().getContentAsString()).get(0).get("id").asLong();
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .delete("/api/admin/bookings/{id}", bookingId)
-                        .cookie(adminCookie))
+                        .session(adminSession))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/cars/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available").value(true));
 
-        mockMvc.perform(get("/api/admin/dashboard").cookie(adminCookie))
+        mockMvc.perform(get("/api/admin/dashboard").session(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCars").value(20))
                 .andExpect(jsonPath("$.totalUsers").value(1));
-        mockMvc.perform(get("/api/admin/cars").cookie(adminCookie))
+        mockMvc.perform(get("/api/admin/cars").session(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(20));
 
         MvcResult createdCar = mockMvc.perform(post("/api/admin/cars")
-                        .cookie(adminCookie)
+                        .session(adminSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -208,7 +201,7 @@ class AutoKartApiIntegrationTest {
                 createdCar.getResponse().getContentAsString()).get("id").asLong();
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .put("/api/admin/cars/{id}", createdCarId)
-                        .cookie(adminCookie)
+                        .session(adminSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -227,11 +220,11 @@ class AutoKartApiIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Updated Integration Test Car"));
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .delete("/api/admin/cars/{id}", createdCarId)
-                        .cookie(adminCookie))
+                        .session(adminSession))
                 .andExpect(status().isNoContent());
 
         MvcResult sellRequestResult = mockMvc.perform(post("/api/sell-requests")
-                        .cookie(tokenCookie)
+                        .session(userSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -255,7 +248,7 @@ class AutoKartApiIntegrationTest {
                 sellRequestResult.getResponse().getContentAsString());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .patch("/api/admin/sell-requests/{id}/status", sellRequest.get("id").asLong())
-                        .cookie(adminCookie)
+                        .session(adminSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"Approved"}
@@ -263,11 +256,12 @@ class AutoKartApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("Approved"));
 
-        MvcResult logoutResult = mockMvc.perform(post("/api/auth/logout"))
+        MvcResult logoutResult = mockMvc.perform(post("/api/auth/logout").session(userSession))
                 .andExpect(status().isNoContent())
                 .andReturn();
         org.junit.jupiter.api.Assertions.assertTrue(
-                logoutResult.getResponse().getHeader("Set-Cookie").contains("Max-Age=0"));
+                logoutResult.getResponse().getHeader("Set-Cookie").contains("JSESSIONID"));
+        org.junit.jupiter.api.Assertions.assertTrue(userSession.isInvalid());
     }
 
     @Test
@@ -286,7 +280,7 @@ class AutoKartApiIntegrationTest {
                 .andExpect(jsonPath("$.subject").value("General enquiry"))
                 .andExpect(jsonPath("$.status").value("New"));
 
-        Cookie adminCookie = loginAdmin();
+        MockHttpSession adminSession = loginAdmin();
         MvcResult enquiryResult = mockMvc.perform(post("/api/enquiries")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -301,7 +295,7 @@ class AutoKartApiIntegrationTest {
         JsonNode enquiry = objectMapper.readTree(enquiryResult.getResponse().getContentAsString());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .patch("/api/admin/enquiries/{id}/status", enquiry.get("id").asLong())
-                        .cookie(adminCookie)
+                        .session(adminSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"Read"}
@@ -310,7 +304,7 @@ class AutoKartApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value("Read"));
     }
 
-    private Cookie loginAdmin() throws Exception {
+    private MockHttpSession loginAdmin() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -319,8 +313,6 @@ class AutoKartApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("admin"))
                 .andReturn();
-        String header = result.getResponse().getHeader("Set-Cookie");
-        String value = header.substring("AUTOKART_TOKEN=".length(), header.indexOf(';'));
-        return new Cookie("AUTOKART_TOKEN", value);
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 }
