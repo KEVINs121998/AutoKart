@@ -52,6 +52,17 @@ public class GlobalExceptionHandler {
         return createResponse(HttpStatus.UNAUTHORIZED, exception.getMessage(), Map.of());
     }
 
+    @ExceptionHandler(PaymentConfigurationException.class)
+    public ResponseEntity<ApiError> handlePaymentConfiguration(
+            PaymentConfigurationException exception) {
+        return createResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(PaymentProviderException.class)
+    public ResponseEntity<ApiError> handlePaymentProvider(PaymentProviderException exception) {
+        return createResponse(HttpStatus.BAD_GATEWAY, exception.getMessage(), Map.of());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDatabaseConflict(DataIntegrityViolationException exception) {
         return createResponse(HttpStatus.CONFLICT,

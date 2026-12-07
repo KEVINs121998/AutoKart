@@ -40,6 +40,11 @@ const SellCar = () => {
       e.target.value = "";
       return;
     }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setSubmitError("Choose a PNG, JPEG, or WebP image.");
+      e.target.value = "";
+      return;
+    }
 
     const reader = new FileReader();
 
@@ -173,6 +178,8 @@ const SellCar = () => {
                       placeholder="e.g. Honda City"
                       value={formData.carName}
                       onChange={handleChange}
+                      minLength={2}
+                      maxLength={150}
                       required
                     />
 
@@ -192,6 +199,7 @@ const SellCar = () => {
                       placeholder="e.g. 2022"
                       min="1990"
                       max={new Date().getFullYear()}
+                      step="1"
                       value={formData.year}
                       onChange={handleChange}
                       required
@@ -212,6 +220,8 @@ const SellCar = () => {
                       className="form-control"
                       placeholder="e.g. 35000"
                       min="0"
+                      max="1000000"
+                      step="1"
                       value={formData.km}
                       onChange={handleChange}
                       required
@@ -389,7 +399,9 @@ const SellCar = () => {
                         name="expectedPrice"
                         className="form-control"
                         placeholder="e.g. 850000"
-                        min="0"
+                        min="1"
+                        max="1000000000"
+                        step="1"
                         value={formData.expectedPrice}
                         onChange={handleChange}
                         required
@@ -413,6 +425,8 @@ const SellCar = () => {
                       placeholder="e.g. Mumbai"
                       value={formData.location}
                       onChange={handleChange}
+                      minLength={2}
+                      maxLength={150}
                       required
                     />
 
@@ -434,6 +448,8 @@ const SellCar = () => {
                     placeholder="Tell us anything important about your car..."
                     value={formData.description}
                     onChange={handleChange}
+                    minLength={10}
+                    maxLength={2000}
                     required
                   ></textarea>
 
@@ -449,9 +465,8 @@ const SellCar = () => {
                   <input
                     type="file"
                     className="form-control"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleImageChange}
-                    max="5242880"
                     required
                   />
 
@@ -466,6 +481,9 @@ const SellCar = () => {
                       }}
                     />
                   )}
+                  <small className="form-text text-muted">
+                    PNG, JPEG, or WebP; maximum file size 5 MB.
+                  </small>
 
                 </div>
 

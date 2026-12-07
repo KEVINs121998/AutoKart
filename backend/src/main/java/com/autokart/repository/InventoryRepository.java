@@ -12,5 +12,7 @@ public interface InventoryRepository extends JpaRepository<InventoryItem, Long> 
 
     void deleteByUserEmailIgnoreCaseAndCarId(String email, Long carId);
 
+    void deleteByUserEmailIgnoreCaseAndCarIdIn(String email, List<Long> carIds);
+
     void deleteByUserEmailIgnoreCase(String email);
 }

@@ -19,20 +19,24 @@ public class InventoryService {
     private final InventoryRepository inventoryRepository;
     private final CarRepository carRepository;
     private final UserRepository userRepository;
+    private final CarPricePolicy carPricePolicy;
 
     public InventoryService(
             InventoryRepository inventoryRepository,
             CarRepository carRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            CarPricePolicy carPricePolicy) {
         this.inventoryRepository = inventoryRepository;
         this.carRepository = carRepository;
         this.userRepository = userRepository;
+        this.carPricePolicy = carPricePolicy;
     }
 
     public List<CarResponse> getInventory(String email) {
         List<CarResponse> result = new ArrayList<>();
         for (InventoryItem item : inventoryRepository.findByUserEmailIgnoreCase(email)) {
-            result.add(CarResponse.from(item.getCar()));
+            result.add(CarResponse.from(
+                    item.getCar(), carPricePolicy.priceFor(item.getCar())));
         }
         return result;
     }
@@ -48,7 +52,7 @@ public class InventoryService {
             throw new ConflictException("Car is already in your inventory.");
         }
         inventoryRepository.save(new InventoryItem(user, car));
-        return CarResponse.from(car);
+        return CarResponse.from(car, carPricePolicy.priceFor(car));
     }
 
     public void removeCar(String email, Long carId) {

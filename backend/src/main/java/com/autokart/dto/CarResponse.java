@@ -18,11 +18,15 @@ public record CarResponse(
         boolean available
 ) {
     public static CarResponse from(Car car) {
+        return from(car, car.getPrice());
+    }
+
+    public static CarResponse from(Car car, BigDecimal price) {
         return new CarResponse(
                 car.getId(),
                 car.getName(),
                 car.getYear(),
-                car.getPrice(),
+                price,
                 car.getKm(),
                 car.getOwner(),
                 car.getCondition(),

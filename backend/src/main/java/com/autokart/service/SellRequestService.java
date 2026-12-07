@@ -10,6 +10,7 @@ import com.autokart.exception.BadRequestException;
 import com.autokart.exception.NotFoundException;
 import com.autokart.repository.SellRequestRepository;
 import com.autokart.repository.UserRepository;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +31,9 @@ public class SellRequestService {
     }
 
     public SellRequestResponse submit(String email, SellRequestCreate request) {
+        if (request.year() > Year.now().getValue()) {
+            throw new BadRequestException("Manufacturing year cannot be in the future.");
+        }
         User seller = findUser(email);
         if (seller.getRole() != Role.USER) {
             throw new BadRequestException("Only customer accounts can submit a car for sale.");

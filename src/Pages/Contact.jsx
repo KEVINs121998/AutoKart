@@ -122,6 +122,7 @@ const Contact = () => {
                   placeholder="Enter your name"
                   value={formData.name}
                   onChange={handleChange}
+                  minLength={2}
                   maxLength="100"
                   required
                 />
@@ -156,6 +157,8 @@ const Contact = () => {
                   placeholder="Enter your phone number"
                   value={formData.phone}
                   onChange={handleChange}
+                  pattern="^$|^\+?[0-9][0-9 ()-]{6,17}[0-9]$"
+                  title="Enter a valid phone number, including country code if needed."
                   maxLength="20"
                 />
               </div>
@@ -172,6 +175,7 @@ const Contact = () => {
                   name="message"
                   value={formData.message}
                   onChange={handleChange}
+                  minLength={10}
                   maxLength="3000"
                   required
                 ></textarea>

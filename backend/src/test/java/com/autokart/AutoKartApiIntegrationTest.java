@@ -7,8 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 
 import com.autokart.repository.UserRepository;
+import com.autokart.service.RazorpayGateway;
+import com.autokart.repository.CarRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -18,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -29,7 +36,8 @@ import org.springframework.test.web.servlet.MvcResult;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "app.admin.name=Test Admin",
         "app.admin.email=admin@example.com",
-        "app.admin.password=admin-test-password"
+        "app.admin.password=admin-test-password",
+        "razorpay.key-id=rzp_test_integration"
 })
 @AutoConfigureMockMvc
 class AutoKartApiIntegrationTest {
@@ -44,7 +52,13 @@ class AutoKartApiIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private CarRepository carRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @MockitoBean
+    private RazorpayGateway razorpayGateway;
 
     @Test
     void corsAllowsCredentialedRequestsFromConfiguredFrontend() throws Exception {
@@ -58,7 +72,7 @@ class AutoKartApiIntegrationTest {
     }
 
     @Test
-    void customerCanRegisterLoginSelectACarAndCheckout() throws Exception {
+    void customerCanRegisterLoginAndCompletePaidCheckout() throws Exception {
         mockMvc.perform(get("/api/inventory"))
                 .andExpect(status().isUnauthorized());
 
@@ -126,7 +140,11 @@ class AutoKartApiIntegrationTest {
 
         mockMvc.perform(get("/api/cars").param("search", "Swift"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Maruti Swift"));
+                .andExpect(jsonPath("$[0].name").value("Maruti Swift"))
+                .andExpect(jsonPath("$[0].price").value(100));
+        org.junit.jupiter.api.Assertions.assertEquals(
+                0, carRepository.findById(1L).orElseThrow().getPrice()
+                        .compareTo(new java.math.BigDecimal("625000")));
         mockMvc.perform(get("/api/cars/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.img.length()").value(4));
@@ -138,10 +156,41 @@ class AutoKartApiIntegrationTest {
         mockMvc.perform(post("/api/inventory/1").session(userSession))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(post("/api/bookings/checkout").session(userSession))
+        when(razorpayGateway.getTestKeyId()).thenReturn("rzp_test_public");
+        when(razorpayGateway.createOrder(anyLong(), anyString()))
+                .thenReturn("order_test_123", "order_test_456");
+        when(razorpayGateway.verifySignature(
+                eq("order_test_123"), eq("pay_test_123"), eq("signature_test_123")))
+                .thenReturn(true);
+        when(razorpayGateway.verifySignature(
+                eq("order_test_456"), eq("pay_test_456"), eq("invalid_signature")))
+                .thenReturn(false);
+
+        MvcResult paymentOrderResult = mockMvc.perform(post("/api/payments/orders")
+                        .session(userSession))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.keyId").value("rzp_test_public"))
+                .andExpect(jsonPath("$.orderId").value("order_test_123"))
+                .andExpect(jsonPath("$.currency").value("INR"))
+                .andExpect(jsonPath("$.amount").value(10000))
+                .andReturn();
+        long paymentAmount = objectMapper.readTree(
+                paymentOrderResult.getResponse().getContentAsString()).get("amount").asLong();
+
+        mockMvc.perform(post("/api/payments/verify")
+                        .session(userSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "orderId":"order_test_123",
+                                  "paymentId":"pay_test_123",
+                                  "signature":"signature_test_123"
+                                }
+                                """))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].carName").value("Maruti Swift"))
-                .andExpect(jsonPath("$[0].customerName").value("Updated Customer"));
+                .andExpect(jsonPath("$[0].customerName").value("Updated Customer"))
+                .andExpect(jsonPath("$[0].amount").value(paymentAmount / 100.0));
 
         mockMvc.perform(get("/api/bookings/me").session(userSession))
                 .andExpect(status().isOk())
@@ -152,6 +201,28 @@ class AutoKartApiIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(post("/api/inventory/1").session(userSession))
                 .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/inventory/2").session(userSession))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/payments/orders").session(userSession))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/payments/verify")
+                        .session(userSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "orderId":"order_test_456",
+                                  "paymentId":"pay_test_456",
+                                  "signature":"invalid_signature"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/inventory").session(userSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get("/api/bookings/me").session(userSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
 
         mockMvc.perform(get("/api/admin/cars").session(userSession))
                 .andExpect(status().isForbidden());
@@ -223,6 +294,29 @@ class AutoKartApiIntegrationTest {
                         .session(adminSession))
                 .andExpect(status().isNoContent());
 
+        mockMvc.perform(post("/api/sell-requests")
+                        .session(userSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "carName":"A",
+                                  "year":2100,
+                                  "km":1000001,
+                                  "owners":"many",
+                                  "condition":"Unknown",
+                                  "transmission":"CVT",
+                                  "fuelType":"Hydrogen",
+                                  "expectedPrice":0,
+                                  "location":"X",
+                                  "description":"short",
+                                  "image":"not-an-image"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.km").exists())
+                .andExpect(jsonPath("$.details.owners").exists())
+                .andExpect(jsonPath("$.details.image").exists());
+
         MvcResult sellRequestResult = mockMvc.perform(post("/api/sell-requests")
                         .session(userSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -266,6 +360,22 @@ class AutoKartApiIntegrationTest {
 
     @Test
     void contactFormCreatesEnquiryVisibleToAdminApi() throws Exception {
+        mockMvc.perform(post("/api/enquiries")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name":"A",
+                                  "email":"not-an-email",
+                                  "phone":"not-a-phone",
+                                  "message":"short"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.name").exists())
+                .andExpect(jsonPath("$.details.email").exists())
+                .andExpect(jsonPath("$.details.phone").exists())
+                .andExpect(jsonPath("$.details.message").exists());
+
         mockMvc.perform(post("/api/enquiries")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

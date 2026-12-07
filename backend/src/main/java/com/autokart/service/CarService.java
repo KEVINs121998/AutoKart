@@ -18,9 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class CarService {
 
     private final CarRepository carRepository;
+    private final CarPricePolicy carPricePolicy;
 
-    public CarService(CarRepository carRepository) {
+    public CarService(CarRepository carRepository, CarPricePolicy carPricePolicy) {
         this.carRepository = carRepository;
+        this.carPricePolicy = carPricePolicy;
     }
 
     public List<CarResponse> getAvailableCars(
@@ -38,10 +40,11 @@ public class CarService {
             matches = matches && (condition == null || condition.isBlank()
                     || car.getCondition().equalsIgnoreCase(condition));
             matches = matches && (year == null || car.getYear().equals(year));
-            matches = matches && (minPrice == null || car.getPrice().compareTo(minPrice) >= 0);
-            matches = matches && (maxPrice == null || car.getPrice().compareTo(maxPrice) <= 0);
+            BigDecimal price = carPricePolicy.priceFor(car);
+            matches = matches && (minPrice == null || price.compareTo(minPrice) >= 0);
+            matches = matches && (maxPrice == null || price.compareTo(maxPrice) <= 0);
             if (matches) {
-                result.add(CarResponse.from(car));
+                result.add(CarResponse.from(car, price));
             }
         }
 
@@ -52,13 +55,14 @@ public class CarService {
     public List<CarResponse> getAllCarsForAdmin() {
         List<CarResponse> cars = new ArrayList<>();
         for (Car car : carRepository.findAll()) {
-            cars.add(CarResponse.from(car));
+            cars.add(CarResponse.from(car, carPricePolicy.priceFor(car)));
         }
         return cars;
     }
 
     public CarResponse getCar(Long id) {
-        return CarResponse.from(findCar(id));
+        Car car = findCar(id);
+        return CarResponse.from(car, carPricePolicy.priceFor(car));
     }
 
     public CarResponse createCar(CarRequest request) {
@@ -74,7 +78,7 @@ public class CarService {
                         ? "Other" : request.fuelType(),
                 request.img()
         );
-        return CarResponse.from(carRepository.save(car));
+        return CarResponse.from(carRepository.save(car), carPricePolicy.priceFor(car));
     }
 
     @Transactional
@@ -90,7 +94,7 @@ public class CarService {
         car.setFuelType(request.fuelType() == null || request.fuelType().isBlank()
                 ? "Other" : request.fuelType());
         car.setImageUrls(request.img());
-        return CarResponse.from(carRepository.save(car));
+        return CarResponse.from(carRepository.save(car), carPricePolicy.priceFor(car));
     }
 
     public void deleteCar(Long id) {

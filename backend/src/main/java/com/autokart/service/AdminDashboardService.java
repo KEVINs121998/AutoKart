@@ -17,10 +17,15 @@ public class AdminDashboardService {
 
     private final CarRepository carRepository;
     private final UserRepository userRepository;
+    private final CarPricePolicy carPricePolicy;
 
-    public AdminDashboardService(CarRepository carRepository, UserRepository userRepository) {
+    public AdminDashboardService(
+            CarRepository carRepository,
+            UserRepository userRepository,
+            CarPricePolicy carPricePolicy) {
         this.carRepository = carRepository;
         this.userRepository = userRepository;
+        this.carPricePolicy = carPricePolicy;
     }
 
     public DashboardResponse getDashboard() {
@@ -38,10 +43,10 @@ public class AdminDashboardService {
                     || "Flooded".equalsIgnoreCase(car.getCondition())) {
                 damagedCars++;
             }
-            totalPrice = totalPrice.add(car.getPrice());
+            totalPrice = totalPrice.add(carPricePolicy.priceFor(car));
         }
         for (Car car : carRepository.findTop5ByOrderByIdDesc()) {
-            recentCars.add(CarResponse.from(car));
+            recentCars.add(CarResponse.from(car, carPricePolicy.priceFor(car)));
         }
 
         BigDecimal averagePrice = cars.isEmpty()

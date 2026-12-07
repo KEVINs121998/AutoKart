@@ -15,7 +15,6 @@ apiClient.interceptors.response.use(
   (error) => {
     const url = error.config?.url || "";
     const isPublicAuthRequest = /^\/auth\/(login|register|logout)$/.test(url);
-
     if (
       error.response?.status === 401 &&
       !isPublicAuthRequest &&

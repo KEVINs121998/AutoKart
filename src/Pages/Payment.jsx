@@ -3,6 +3,20 @@ import { Link, useNavigate } from "react-router-dom";
 import { useInventory } from "../Context/inventoryContextState";
 import apiClient, { getApiErrorMessage } from "../api/client";
 
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 const Payment = () => {
   const { inventory, isLoading, error: inventoryError, clearInventory } =
     useInventory();
@@ -19,14 +33,58 @@ const Payment = () => {
     setIsSubmitting(true);
     setError("");
     try {
-      await apiClient.post("/bookings/checkout");
-      clearInventory();
-      navigate("/");
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        throw new Error("Unable to load Razorpay Checkout. Please try again.");
+      }
+
+      const { data: order } = await apiClient.post("/payments/orders");
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "AutoKart",
+        description: "Car booking payment",
+        order_id: order.orderId,
+        handler: async (payment) => {
+          try {
+            await apiClient.post("/payments/verify", {
+              orderId: payment.razorpay_order_id,
+              paymentId: payment.razorpay_payment_id,
+              signature: payment.razorpay_signature,
+            });
+            clearInventory();
+            navigate("/");
+          } catch (requestError) {
+            setError(
+              getApiErrorMessage(
+                requestError,
+                "Unable to verify your Razorpay payment.",
+              ),
+            );
+          } finally {
+            setIsSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setIsSubmitting(false),
+        },
+      });
+
+      checkout.on("payment.failed", (payment) => {
+        setError(
+          payment.error?.description ||
+            "The payment could not be completed. Please try again.",
+        );
+        setIsSubmitting(false);
+      });
+      checkout.open();
     } catch (requestError) {
       setError(
-        getApiErrorMessage(requestError, "Unable to complete your booking."),
+        requestError instanceof Error && !requestError.response
+          ? requestError.message
+          : getApiErrorMessage(requestError, "Unable to start your payment."),
       );
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -109,13 +167,10 @@ const Payment = () => {
 
               <hr />
 
-              <h5 className="fw-bold mb-3">
-                Booking Confirmation
-              </h5>
+              <h5 className="fw-bold mb-3">Secure Test Payment</h5>
 
               <p className="text-muted">
-                Confirming creates your booking. Online card payments are not
-                currently processed.
+                Razorpay test mode is enabled. No real money will be charged.
               </p>
 
               {(error || inventoryError) && (
@@ -127,11 +182,11 @@ const Payment = () => {
               <button
                 className="btn btn-success btn-lg w-100 mt-2"
                 onClick={handlePayment}
-                disabled={isSubmitting}
+                disabled={isSubmitting || Boolean(inventoryError)}
               >
                 {isSubmitting
-                  ? "Confirming..."
-                  : `Confirm Booking · ₹${totalAmount.toLocaleString("en-IN")}`}
+                  ? "Starting payment..."
+                  : `Pay with Razorpay · ₹${totalAmount.toLocaleString("en-IN")}`}
               </button>
 
             </div>
