@@ -283,7 +283,7 @@ const Cars = () => {
             {error}
           </div>
         )}
-        {filterOptionsError && (
+        {filterOptionsError && !error && (
           <div className="alert alert-warning" role="status">
             {filterOptionsError}
           </div>
