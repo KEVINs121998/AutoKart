@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Collapse } from "bootstrap";
+import Collapse from "bootstrap/js/dist/collapse";
 import { useAuth } from "../Context/authContextState";
 import '../Css/Navbar.css'
 import { useInventory } from "../Context/inventoryContextState";
@@ -33,10 +33,10 @@ const closeNavbar = () => {
 
         {/* Logo */}
         <Link className="navbar-brand autokart-logo" to="/">
-          <span className="logo-icon">
+          <span className="logo-icon" aria-hidden="true">
             <i className="bi bi-car-front-fill"></i>
           </span>
-          Auto<span>Kart</span>
+          <span className="autokart-wordmark">Auto<span>Kart</span></span>
         </Link>
 
         {/* Mobile Button */}
@@ -45,8 +45,11 @@ const closeNavbar = () => {
           type="button"
           data-bs-toggle="collapse"
           data-bs-target="#navbarContent"
+          aria-controls="navbarContent"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
         >
-          <i className="bi bi-list"></i>
+          <i className="bi bi-list" aria-hidden="true"></i>
         </button>
 
         <div className="collapse navbar-collapse" id="navbarContent">
@@ -155,6 +158,7 @@ onClick={closeNavbar}
                 <button
                   className="profile-btn dropdown-toggle"
                   data-bs-toggle="dropdown"
+                  aria-expanded="false"
                 >
                   <span className="profile-circle">
                     <i className="bi bi-person-fill"></i>

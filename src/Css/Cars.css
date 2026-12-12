@@ -1,0 +1,204 @@
+.cars-page {
+  min-height: 65vh;
+  padding-top: 66px;
+  padding-bottom: 90px;
+}
+
+.cars-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.cars-heading h1 {
+  margin: 8px 0 8px;
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  letter-spacing: -.055em;
+}
+
+.cars-heading p:not(.home-eyebrow) {
+  margin: 0;
+  color: var(--ak-muted);
+}
+
+.cars-heading__mark {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border: 1px solid #dfe7e1;
+  border-radius: 50%;
+  color: var(--ak-brand);
+  font-size: 1.8rem;
+}
+
+.cars-filters {
+  margin-bottom: 30px;
+  overflow: hidden;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(24,43,35,.035);
+}
+
+.cars-filters__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 21px;
+  border-bottom: 1px solid #edf0ed;
+}
+
+.cars-filters__title > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.cars-filters__title strong {
+  font-family: "Manrope", sans-serif;
+  font-size: .96rem;
+}
+
+.cars-filters__icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: #edf3ee;
+  color: var(--ak-brand);
+}
+
+.cars-filters__title .btn {
+  color: var(--ak-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cars-filters__body {
+  padding: 20px 21px;
+}
+
+.cars-filters__body .form-label {
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+
+.cars-result-count {
+  margin: 0;
+  color: var(--ak-muted);
+}
+
+.cars-result-count strong {
+  color: var(--ak-ink);
+}
+
+.cars-updating {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ak-muted);
+  font-size: .84rem;
+}
+
+.cars-updating .spinner-border {
+  color: var(--ak-brand);
+}
+
+.cars-page .vehicle-card {
+  border-color: #e6ebe7;
+}
+
+.cars-page .vehicle-card__image-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
+.cars-page .vehicle-card h2 {
+  margin: 8px 0 14px;
+  font-size: 1.05rem;
+}
+
+.cars-page .vehicle-card h2 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ak-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+.cars-page .vehicle-card__meta {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.cars-page .vehicle-card .btn {
+  font-size: .87rem;
+}
+
+.cars-empty {
+  padding: 56px 22px;
+  border: 1px dashed #cbd5cf;
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+}
+
+.cars-empty > i {
+  color: var(--ak-brand);
+  font-size: 2rem;
+}
+
+.cars-empty h2 {
+  margin: 12px 0 6px;
+  font-size: 1.3rem;
+}
+
+.cars-empty p {
+  margin: 0 0 18px;
+  color: var(--ak-muted);
+}
+
+.cars-page .pagination {
+  gap: 7px;
+}
+
+.cars-page .page-link {
+  min-width: 40px;
+  border: 1px solid var(--ak-line);
+  border-radius: 8px;
+  color: var(--ak-brand);
+}
+
+.cars-page .page-item.active .page-link {
+  border-color: var(--ak-brand);
+  background: var(--ak-brand);
+  color: #fff;
+}
+
+@media (max-width: 575.98px) {
+  .cars-page {
+    padding-top: 42px;
+    padding-bottom: 62px;
+  }
+
+  .cars-heading__mark {
+    display: none;
+  }
+
+  .cars-filters__body,
+  .cars-filters__title {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .cars-page .vehicle-card__body {
+    padding: 16px;
+  }
+}

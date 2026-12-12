@@ -1,4 +1,3 @@
-import React from 'react'
 import { Outlet } from 'react-router-dom'
 import AdminNavbar from '../Component/AdminNavbar'
 import ScrollToTop from '../Component/ScrollToTop'
@@ -6,11 +5,13 @@ import ScrollToTop from '../Component/ScrollToTop'
 
 const AuthLayout = () => {
   return (
-    <>
-        <ScrollToTop />
-    <AdminNavbar />
-      <Outlet />
-    </>
+    <div className="admin-app">
+      <ScrollToTop />
+      <AdminNavbar />
+      <main className="admin-main">
+        <Outlet />
+      </main>
+    </div>
   )
 }
 

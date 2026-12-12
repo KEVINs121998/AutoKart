@@ -1,0 +1,222 @@
+:root {
+  font-family: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  color: #17211f;
+  background: #f7f8f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --ak-ink: #17211f;
+  --ak-muted: #697471;
+  --ak-brand: #174f42;
+  --ak-brand-dark: #103c32;
+  --ak-accent: #d3a66b;
+  --ak-line: #e4e9e5;
+  --ak-surface: #fff;
+  --ak-canvas: #f7f8f6;
+  --ak-shadow: 0 16px 44px rgba(24, 43, 35, .08);
+  --ak-radius: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--ak-canvas);
+  color: var(--ak-ink);
+  font-family: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.navbar-brand {
+  color: var(--ak-ink);
+  font-family: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: -.035em;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+}
+
+a {
+  color: var(--ak-brand);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+.container {
+  max-width: 1200px;
+}
+
+.btn {
+  border-radius: 9px;
+  font-weight: 600;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--ak-brand);
+  --bs-btn-border-color: var(--ak-brand);
+  --bs-btn-hover-bg: var(--ak-brand-dark);
+  --bs-btn-hover-border-color: var(--ak-brand-dark);
+  --bs-btn-active-bg: var(--ak-brand-dark);
+  --bs-btn-active-border-color: var(--ak-brand-dark);
+  --bs-btn-focus-shadow-rgb: 23, 79, 66;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--ak-brand);
+  --bs-btn-border-color: #b7c8c0;
+  --bs-btn-hover-bg: var(--ak-brand);
+  --bs-btn-hover-border-color: var(--ak-brand);
+  --bs-btn-active-bg: var(--ak-brand-dark);
+}
+
+.form-control,
+.form-select {
+  min-height: 46px;
+  border-color: #dfe5e1;
+  border-radius: 9px;
+  color: var(--ak-ink);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #79a396;
+  box-shadow: 0 0 0 .2rem rgba(23, 79, 66, .12);
+}
+
+.form-label {
+  color: #34423d;
+  font-size: .88rem;
+}
+
+.card {
+  border-radius: var(--ak-radius);
+}
+
+.text-primary {
+  color: var(--ak-brand) !important;
+}
+
+.bg-light {
+  background-color: #f1f4f1 !important;
+}
+
+.page-loader {
+  display: grid;
+  min-height: 45vh;
+  place-items: center;
+  color: var(--ak-muted);
+}
+
+.page-loader .spinner-border {
+  color: var(--ak-brand);
+}
+
+.car-image {
+  display: block;
+  width: 100%;
+  background: linear-gradient(110deg, #edf0ed 8%, #f7f8f6 18%, #edf0ed 33%);
+  background-size: 200% 100%;
+  object-fit: cover;
+}
+
+.car-image--fallback {
+  display: grid;
+  place-items: center;
+  color: #89938e;
+  font-size: 2rem;
+}
+
+.inventory-car-image {
+  aspect-ratio: 1.52;
+}
+
+.sell-car-preview {
+  max-height: 250px;
+}
+
+.content-heading {
+  margin-bottom: 2rem;
+}
+
+.content-heading .eyebrow,
+.home-eyebrow {
+  color: var(--ak-brand);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.content-heading p {
+  color: var(--ak-muted);
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e9eeea;
+}
+
+.skeleton::after {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  animation: skeleton-shimmer 1.4s infinite;
+  content: "";
+}
+
+@keyframes skeleton-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  body {
+    font-size: 14px;
+  }
+
+  .container {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}

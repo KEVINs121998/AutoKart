@@ -1,303 +1,219 @@
-
-
 .autokart-navbar {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid #e9ecef;
-  padding: 12px 0;
-  transition: all 0.3s ease;
-  z-index: 1000;
+  min-height: 76px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(228,233,229,.9);
+  background: rgba(255,255,255,.97);
+  backdrop-filter: blur(14px);
+  z-index: 1030;
 }
-
-
-/* =========================
-   LOGO
-========================= */
 
 .autokart-logo {
-  font-size: 26px;
-  font-weight: 800;
-  color: #111827 !important;
-  letter-spacing: -1px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  color: var(--ak-ink) !important;
+  font-family: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -.06em;
 }
 
-.autokart-logo span:last-child {
-  color: #dc3545;
+.autokart-wordmark > span {
+  color: var(--ak-brand);
 }
 
 .logo-icon {
+  display: grid;
   width: 38px;
   height: 38px;
-  background: #dc3545;
-  color: white;
+  place-items: center;
   border-radius: 10px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  font-size: 20px;
-  box-shadow: 0 5px 15px rgba(220, 53, 69, 0.25);
+  background: var(--ak-brand);
+  box-shadow: 0 6px 15px rgba(23,79,66,.16);
+  color: #fff;
+  font-size: 1.15rem;
 }
 
-
-/* =========================
-   NAV LINKS
-========================= */
+.autokart-navbar .navbar-nav {
+  gap: 3px;
+}
 
 .autokart-navbar .nav-link {
   position: relative;
-
-  color: #4b5563 !important;
-  font-size: 15px;
+  padding: 10px 12px !important;
+  color: #56635d !important;
+  font-size: .88rem;
   font-weight: 600;
-
-  padding: 9px 14px !important;
-
-  transition: all 0.25s ease;
+  transition: color .16s ease;
 }
 
-.autokart-navbar .nav-link:hover {
-  color: #dc3545 !important;
-}
-
-
-/* Active underline */
-
-.autokart-navbar .nav-link::after {
-  content: "";
-
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-
-  width: 0;
-  height: 2px;
-
-  background: #dc3545;
-  border-radius: 10px;
-
-  transform: translateX(-50%);
-
-  transition: width 0.25s ease;
-}
-
+.autokart-navbar .nav-link:hover,
 .autokart-navbar .nav-link.active {
-  color: #dc3545 !important;
+  color: var(--ak-brand) !important;
 }
 
 .autokart-navbar .nav-link.active::after {
-  width: 22px;
+  position: absolute;
+  right: 12px;
+  bottom: 3px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ak-brand);
+  content: "";
 }
 
-
-/* =========================
-   INVENTORY BUTTON
-========================= */
+.navbar-actions {
+  white-space: nowrap;
+}
 
 .nav-icon-btn {
-  text-decoration: none;
-
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-
-  padding: 8px 12px;
-
-  color: #4b5563;
-  font-size: 14px;
-  font-weight: 600;
-
+  gap: 7px;
+  padding: 9px 10px;
   border-radius: 8px;
-
-  transition: all 0.25s ease;
-}
-
-.nav-icon-btn i {
-  font-size: 18px;
+  color: #56635d;
+  font-size: .83rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .nav-icon-btn:hover {
-  color: #dc3545;
-  background: #fff1f2;
+  background: #f0f5f1;
+  color: var(--ak-brand);
 }
 
-
-/* =========================
-   LOGIN BUTTON
-========================= */
+.login-btn,
+.register-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--ak-brand);
+  border-radius: 8px;
+  font-size: .84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color .16s ease, color .16s ease;
+}
 
 .login-btn {
-  text-decoration: none;
-
-  display: flex;
-  align-items: center;
-  gap: 7px;
-
-  background: #dc3545;
-  color: white;
-
-  padding: 9px 18px;
-
-  border-radius: 9px;
-
-  font-size: 14px;
-  font-weight: 600;
-
-  box-shadow: 0 5px 15px rgba(220, 53, 69, 0.2);
-
-  transition: all 0.25s ease;
+  background: var(--ak-brand);
+  color: #fff;
 }
 
 .login-btn:hover {
-  background: #bb2d3b;
-  color: white;
-
-  transform: translateY(-2px);
-
-  box-shadow: 0 8px 18px rgba(220, 53, 69, 0.3);
+  background: var(--ak-brand-dark);
+  color: #fff;
 }
 
+.register-btn {
+  background: #fff;
+  color: var(--ak-brand);
+}
 
-/* =========================
-   PROFILE BUTTON
-========================= */
+.register-btn:hover {
+  background: #eff5f0;
+  color: var(--ak-brand-dark);
+}
 
 .profile-btn {
-  border: none;
-  background: transparent;
-
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-
-  font-size: 14px;
+  border: 0;
+  background: transparent;
+  color: #34423d;
+  font-size: .86rem;
   font-weight: 600;
-
-  color: #374151;
-}
-
-.profile-btn::after {
-  margin-left: 2px;
 }
 
 .profile-circle {
-  width: 36px;
-  height: 36px;
-
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
   border-radius: 50%;
-
-  background: #f3f4f6;
-  color: #dc3545;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  transition: all 0.25s ease;
+  background: #eaf2ed;
+  color: var(--ak-brand);
 }
-
-.profile-btn:hover .profile-circle {
-  background: #fff1f2;
-}
-
-
-/* =========================
-   DROPDOWN
-========================= */
 
 .profile-dropdown {
-  border: none;
-  border-radius: 12px;
-
-  padding: 8px;
-
-  min-width: 210px;
-
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
-
+  min-width: 205px;
   margin-top: 10px !important;
+  padding: 7px;
+  border: 1px solid #e8ece8;
+  border-radius: 11px;
+  box-shadow: var(--ak-shadow);
 }
 
 .profile-dropdown .dropdown-item {
-  border-radius: 8px;
-
-  padding: 10px 12px;
-
-  font-size: 14px;
-  font-weight: 500;
-
-  transition: all 0.2s ease;
+  padding: 9px 10px;
+  border-radius: 7px;
+  color: #45524b;
+  font-size: .86rem;
 }
 
 .profile-dropdown .dropdown-item:hover {
-  background: #f8f9fa;
-  color: #dc3545;
+  background: #f1f5f2;
+  color: var(--ak-brand);
 }
 
-.profile-dropdown .admin-link {
-  color: #dc3545;
+.profile-dropdown .admin-link,
+.profile-dropdown .logout-item {
+  color: var(--ak-brand);
 }
-
-.logout-item {
-  color: #dc3545 !important;
-}
-
-
-/* =========================
-   MOBILE
-========================= */
 
 .navbar-toggler {
-  border: none;
-  font-size: 25px;
-  color: #111827;
+  border: 1px solid var(--ak-line);
+  border-radius: 9px;
+  color: var(--ak-brand);
+  font-size: 1.3rem;
 }
 
 .navbar-toggler:focus {
-  box-shadow: none;
+  box-shadow: 0 0 0 .2rem rgba(23,79,66,.12);
 }
 
-@media (max-width: 991px) {
-
+@media (max-width: 991.98px) {
   .autokart-navbar {
-    padding: 10px 0;
+    min-height: 68px;
   }
 
-  .navbar-nav {
-    margin-top: 15px;
-    gap: 3px !important;
+  .autokart-navbar .navbar-collapse {
+    padding: 12px 0 4px;
+  }
+
+  .autokart-navbar .navbar-nav {
+    gap: 0;
+    margin-top: 4px;
   }
 
   .autokart-navbar .nav-link {
-    padding: 11px 12px !important;
+    padding: 10px 4px !important;
   }
 
-  .autokart-navbar .nav-link::after {
-    display: none;
+  .autokart-navbar .nav-link.active::after {
+    right: auto;
+    bottom: 5px;
+    left: 4px;
+    width: 24px;
   }
 
   .navbar-actions {
-    margin-top: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
     padding-top: 12px;
-
-    border-top: 1px solid #eee;
-
-    justify-content: flex-start;
-  }
-
-  .profile-name {
-    display: inline;
+    border-top: 1px solid var(--ak-line);
   }
 }
 
 @media (max-width: 400px) {
-
   .autokart-logo {
-    font-size: 22px;
+    font-size: 1.28rem;
   }
 
   .logo-icon {
@@ -308,36 +224,4 @@
   .nav-icon-btn span {
     display: none;
   }
-}
-/* =========================
-   REGISTER BUTTON
-========================= */
-
-.register-btn {
-  text-decoration: none;
-
-  display: flex;
-  align-items: center;
-  gap: 7px;
-
-  background: blue;
-  color: white;
-  border: 2px solid blue;
-
-  padding: 7px 18px;
-
-  border-radius: 9px;
-
-  font-size: 14px;
-  font-weight: 600;
-
-  transition: all 0.25s ease;
-}
-
-.register-btn:hover {
-  color: white;
-
-  transform: translateY(-2px);
-
-  box-shadow: 0 8px 18px rgba(40, 43, 211, 0.3);
 }

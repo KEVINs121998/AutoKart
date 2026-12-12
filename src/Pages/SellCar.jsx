@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import apiClient, { getApiErrorMessage } from "../api/client";
+import CarImage from "../Component/CarImage";
 
 const SellCar = () => {
   const navigate = useNavigate();
@@ -471,14 +472,13 @@ const SellCar = () => {
                   />
 
                   {formData.image && (
-                    <img
+                    <CarImage
                       src={formData.image}
                       alt="Car Preview"
-                      className="img-fluid rounded mt-3"
-                      style={{
-                        maxHeight: "250px",
-                        objectFit: "cover",
-                      }}
+                      className="sell-car-preview rounded mt-3"
+                      width="640"
+                      height="420"
+                      loading="eager"
                     />
                   )}
                   <small className="form-text text-muted">

@@ -1,45 +1,43 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter } from "react-router-dom";
 import Layout from "../Common/Layout";
-import Login from "../Pages/Login";
-import Register from "../Pages/Register";
-import Home from "../Pages/Home";
 import AuthLayout from "../Common/AuthLayout";
-import Cars from "../Pages/Cars";
-import Contact from "../Pages/Contact";
-import Emi from "../Pages/Emi";
-import CarDetails from "../Pages/CarDetails";
-import UserDashboard from "../Pages/UserDashboard";
 import ProtectedRoute from "../Component/ProtectedRoute";
-import AdminDashboard from "../Pages/Admin/AdminDashboard";
-import Inventory from "../Pages/Inventory";
-import Payment from "../Pages/Payment";
-import Services from "../Pages/Services";
-import ManageCars from "../Pages/Admin/ManageCars";
-import ManageBookings from "../Pages/Admin/ManageBookings";
-import ManageEnquiries from "../Pages/Admin/ManageEnquiries";
-import ManageUsers from "../Pages/Admin/ManageUsers";
-import SellCar from "../Pages/SellCar";
-import ManageSellRequests from "../Pages/Admin/ManageSellReuests";
+
+const page = (loadPage) => {
+  const LazyPage = lazy(loadPage);
+  return (
+    <Suspense
+      fallback={
+        <div className="page-loader" role="status" aria-label="Loading page">
+          <span className="spinner-border" aria-hidden="true" />
+        </div>
+      }
+    >
+      <LazyPage />
+    </Suspense>
+  );
+};
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
     children: [
-      { path: "register", element: <Register /> },
-      { path: "login", element: <Login /> },
-      { index: true, element: <Home /> },
-      { path: "cars", element: <Cars /> },
-      { path: "cardetails/:id", element: <CarDetails /> },
-      { path: "services", element: <Services /> },
-      { path: "emi", element: <Emi /> },
-      { path: "contact", element: <Contact /> },
-      { path: "payment", element: <Payment /> },
-           {
+      { path: "register", element: page(() => import("../Pages/Register")) },
+      { path: "login", element: page(() => import("../Pages/Login")) },
+      { index: true, element: page(() => import("../Pages/Home")) },
+      { path: "cars", element: page(() => import("../Pages/Cars")) },
+      { path: "cardetails/:id", element: page(() => import("../Pages/CarDetails")) },
+      { path: "services", element: page(() => import("../Pages/Services")) },
+      { path: "emi", element: page(() => import("../Pages/Emi")) },
+      { path: "contact", element: page(() => import("../Pages/Contact")) },
+      { path: "payment", element: page(() => import("../Pages/Payment")) },
+      {
         path: "sell",
         element: (
           <ProtectedRoute role="user">
-            <SellCar />
+            {page(() => import("../Pages/SellCar"))}
           </ProtectedRoute>
         ),
       },
@@ -47,7 +45,7 @@ const router = createBrowserRouter([
         path: "inventory",
         element: (
           <ProtectedRoute role="user">
-            <Inventory />
+            {page(() => import("../Pages/Inventory"))}
           </ProtectedRoute>
         ),
       },
@@ -55,7 +53,7 @@ const router = createBrowserRouter([
         path: "profile",
         element: (
           <ProtectedRoute role="user">
-            <UserDashboard />
+            {page(() => import("../Pages/UserDashboard"))}
           </ProtectedRoute>
         ),
       },
@@ -69,16 +67,15 @@ const router = createBrowserRouter([
         index: true,
         element: (
           <ProtectedRoute role="admin">
-            <AdminDashboard />
+            {page(() => import("../Pages/Admin/AdminDashboard"))}
           </ProtectedRoute>
         ),
       },
-
       {
         path: "manage-cars",
         element: (
           <ProtectedRoute role="admin">
-            <ManageCars />
+            {page(() => import("../Pages/Admin/ManageCars"))}
           </ProtectedRoute>
         ),
       },
@@ -86,7 +83,7 @@ const router = createBrowserRouter([
         path: "manage-users",
         element: (
           <ProtectedRoute role="admin">
-            <ManageUsers />
+            {page(() => import("../Pages/Admin/ManageUsers"))}
           </ProtectedRoute>
         ),
       },
@@ -94,15 +91,15 @@ const router = createBrowserRouter([
         path: "manage-bookings",
         element: (
           <ProtectedRoute role="admin">
-            <ManageBookings />
+            {page(() => import("../Pages/Admin/ManageBookings"))}
           </ProtectedRoute>
         ),
       },
-        {
+      {
         path: "manage-sell",
         element: (
           <ProtectedRoute role="admin">
-            <ManageSellRequests />
+            {page(() => import("../Pages/Admin/ManageSellReuests"))}
           </ProtectedRoute>
         ),
       },
@@ -110,7 +107,7 @@ const router = createBrowserRouter([
         path: "manage-enquiries",
         element: (
           <ProtectedRoute role="admin">
-            <ManageEnquiries />
+            {page(() => import("../Pages/Admin/ManageEnquiries"))}
           </ProtectedRoute>
         ),
       },

@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import apiClient, { getApiErrorMessage } from "../api/client";
+import CarImage from "../Component/CarImage";
+import "../Css/Cars.css";
 
 const Cars = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [search, setSearch] = useState("");
+  const search = searchParams.get("search") || "";
+  const hasInitialSearch = useRef(Boolean(searchParams.get("search")));
   const [priceFilter, setPriceFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
   const [sort, setSort] = useState("default");
@@ -14,6 +18,7 @@ const Cars = () => {
   const [years, setYears] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filterOptionsError, setFilterOptionsError] = useState("");
 
   const carsPerPage = 8;
 
@@ -43,7 +48,12 @@ const Cars = () => {
       apiClient
         .get("/cars", { params, signal: controller.signal })
         .then(({ data }) => {
-          if (active) setCars(data);
+          if (active) {
+            setCars(data);
+            if (!search.trim() && priceFilter === "all" && yearFilter === "all" && sort === "default") {
+              setYears([...new Set(data.map((car) => car.year))].sort((a, b) => b - a));
+            }
+          }
         })
         .catch((requestError) => {
           if (active && requestError.code !== "ERR_CANCELED") {
@@ -65,6 +75,7 @@ const Cars = () => {
   }, [search, priceFilter, yearFilter, sort]);
 
   useEffect(() => {
+    if (!hasInitialSearch.current) return undefined;
     let active = true;
 
     apiClient
@@ -72,11 +83,12 @@ const Cars = () => {
       .then(({ data }) => {
         if (active) {
           setYears([...new Set(data.map((car) => car.year))].sort((a, b) => b - a));
+          setFilterOptionsError("");
         }
       })
       .catch((requestError) => {
         if (active) {
-          setError(
+          setFilterOptionsError(
             getApiErrorMessage(requestError, "Unable to load car filter options."),
           );
         }
@@ -98,7 +110,13 @@ const Cars = () => {
 
   // Search
   const handleSearch = (e) => {
-    setSearch(e.target.value);
+    const value = e.target.value;
+    setSearchParams((currentParams) => {
+      const nextParams = new URLSearchParams(currentParams);
+      if (value) nextParams.set("search", value);
+      else nextParams.delete("search");
+      return nextParams;
+    }, { replace: true });
     setCurrentPage(1);
   };
 
@@ -121,7 +139,11 @@ const Cars = () => {
 
   // Reset
   const resetFilters = () => {
-    setSearch("");
+    setSearchParams((currentParams) => {
+      const nextParams = new URLSearchParams(currentParams);
+      nextParams.delete("search");
+      return nextParams;
+    }, { replace: true });
     setPriceFilter("all");
     setYearFilter("all");
     setSort("default");
@@ -130,31 +152,47 @@ const Cars = () => {
 
   return (
     <>
-      <div className="container py-5">
+      <div className="container cars-page">
         {/* ================= HEADING ================= */}
 
-        <div className="text-center mb-5">
-          <h2 className="fw-bold">Our Cars</h2>
-
-          <h5 className="text-muted">
-            Find the perfect pre-owned car for you.
-          </h5>
+        <div className="cars-heading">
+          <div>
+            <p className="home-eyebrow">The AutoKart collection</p>
+            <h1>Find your next car.</h1>
+            <p>Explore available vehicles and compare the details that matter.</p>
+          </div>
+          <span className="cars-heading__mark" aria-hidden="true"><i className="bi bi-car-front" /></span>
         </div>
 
         {/* ================= SEARCH & FILTER ================= */}
 
-        <div className="card border-0 shadow-sm rounded-4 mb-5">
-          <div className="card-body p-4">
+        <div className="cars-filters">
+          <div className="cars-filters__title">
+            <div>
+              <span className="cars-filters__icon"><i className="bi bi-sliders" aria-hidden="true" /></span>
+              <strong>Refine your search</strong>
+            </div>
+            <button
+              className="btn btn-link btn-sm"
+              onClick={resetFilters}
+              type="button"
+            >
+              Clear filters
+            </button>
+          </div>
+          <div className="cars-filters__body">
             <div className="row g-3">
               {/* Search */}
 
               <div className="col-lg-4">
-                <label className="form-label fw-semibold">Search</label>
+                <label className="form-label fw-semibold" htmlFor="cars-search">Search</label>
 
                 <input
+                  id="cars-search"
                   type="text"
                   className="form-control"
-                  placeholder="Search car name..."
+                  placeholder="Try a car name"
+                  aria-label="Search car name"
                   value={search}
                   onChange={handleSearch}
                 />
@@ -163,9 +201,10 @@ const Cars = () => {
               {/* Price */}
 
               <div className="col-lg-3">
-                <label className="form-label fw-semibold">Price</label>
+                <label className="form-label fw-semibold" htmlFor="cars-price">Price</label>
 
                 <select
+                  id="cars-price"
                   className="form-select"
                   value={priceFilter}
                   onChange={handlePriceFilter}
@@ -185,9 +224,10 @@ const Cars = () => {
               {/* Year */}
 
               <div className="col-lg-2">
-                <label className="form-label fw-semibold">Year</label>
+                <label className="form-label fw-semibold" htmlFor="cars-year">Year</label>
 
                 <select
+                  id="cars-year"
                   className="form-select"
                   value={yearFilter}
                   onChange={handleYearFilter}
@@ -205,9 +245,10 @@ const Cars = () => {
               {/* Sort */}
 
               <div className="col-lg-3">
-                <label className="form-label fw-semibold">Sort By</label>
+                <label className="form-label fw-semibold" htmlFor="cars-sort">Sort By</label>
 
                 <select
+                  id="cars-sort"
                   className="form-select"
                   value={sort}
                   onChange={handleSort}
@@ -225,25 +266,16 @@ const Cars = () => {
               </div>
             </div>
 
-            {/* Reset */}
-
-            <div className="text-end mt-3">
-              <button
-                className="btn btn-outline-secondary btn-sm"
-                onClick={resetFilters}
-              >
-                Reset Filters
-              </button>
-            </div>
           </div>
         </div>
 
         {/* ================= RESULT COUNT ================= */}
 
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <p className="text-muted mb-0">
-            Showing <strong>{filteredCars.length}</strong> cars
+          <p className="cars-result-count">
+            <strong>{filteredCars.length}</strong> vehicles available
           </p>
+          {isLoading && <span className="cars-updating"><span className="spinner-border spinner-border-sm" role="status" /> Updating results</span>}
         </div>
 
         {error && (
@@ -251,48 +283,61 @@ const Cars = () => {
             {error}
           </div>
         )}
-
-        {isLoading && (
-          <div className="text-center py-4" role="status">
-            Loading cars...
+        {filterOptionsError && (
+          <div className="alert alert-warning" role="status">
+            {filterOptionsError}
           </div>
         )}
 
         {/* ================= CAR GRID ================= */}
 
-        {!isLoading && !error && (
+        {!error && (isLoading || currentCars.length > 0) && (
         <div className="row g-4">
-          {currentCars.map((car) => (
+          {(isLoading ? Array.from({ length: 4 }, (_, index) => ({ id: `loading-${index}`, loading: true })) : currentCars).map((car) => (
             <div key={car.id} className="col-12 col-sm-6 col-md-4 col-lg-3">
-              <div className="card h-100 border-0 shadow-sm rounded-4 overflow-hidden car-card">
-                <img
-                  src={car.img[0]}
-                  className="card-img-top"
-                  alt={car.name}
-                  style={{
-                    height: "200px",
-                    objectFit: "cover",
-                  }}
-                />
-
-                <div className="card-body text-center d-flex flex-column">
-                  <h5 className="fw-bold mb-2">{car.name}</h5>
-
-                  <p className="text-muted mb-2">{car.year}</p>
-
-                  <h5 className="fw-bold text-primary mb-3">
-                    ₹{car.price.toLocaleString()}
-                  </h5>
-
-                  <button
-                    className="btn btn-primary w-100 mt-auto"
-                    onClick={() => navigate(`/cardetails/${car.id}`)}
-                  >
-                    View Details
-                  </button>
+              {car.loading ? (
+                <div className="vehicle-card vehicle-card--skeleton" role="status" aria-label="Loading vehicle">
+                  <div className="skeleton vehicle-card__skeleton-image" />
+                  <div className="vehicle-card__body">
+                    <div className="skeleton vehicle-card__skeleton-line" />
+                    <div className="skeleton vehicle-card__skeleton-line vehicle-card__skeleton-line--short" />
+                  </div>
                 </div>
+              ) : (
+                <article className="vehicle-card">
+                  <button
+                    className="vehicle-card__image-link"
+                    onClick={() => navigate(`/cardetails/${car.id}`)}
+                    aria-label={`View ${car.name}`}
+                    type="button"
+                  >
+                    <CarImage
+                      src={car.img?.[0]}
+                      alt={car.name}
+                      className="vehicle-card__image"
+                      width="640"
+                      height="420"
+                    />
+                    <span className="vehicle-card__image-arrow" aria-hidden="true"><i className="bi bi-arrow-up-right" /></span>
+                  </button>
+                  <div className="vehicle-card__body">
+                    <div className="vehicle-card__meta">
+                      <span>{car.year}</span>
+                      {car.fuelType && <span>{car.fuelType}</span>}
+                      {car.transmission && <span>{car.transmission}</span>}
+                    </div>
+                    <h2><button type="button" onClick={() => navigate(`/cardetails/${car.id}`)}>{car.name}</button></h2>
+                    <div className="vehicle-card__footer">
+                      <strong>₹{Number(car.price).toLocaleString("en-IN")}</strong>
+                      <span>{car.km?.toLocaleString("en-IN")} km</span>
+                    </div>
+                    <button className="btn btn-outline-primary w-100 mt-3" onClick={() => navigate(`/cardetails/${car.id}`)}>
+                      View details <i className="bi bi-arrow-right ms-1" aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              )}
               </div>
-            </div>
           ))}
         </div>
         )}
@@ -300,10 +345,11 @@ const Cars = () => {
         {/* ================= NO RESULTS ================= */}
 
         {!isLoading && !error && filteredCars.length === 0 && (
-          <div className="text-center py-5">
-            <h5 className="fw-bold">No cars found</h5>
-
-            <p className="text-muted">Try changing your search or filters.</p>
+          <div className="cars-empty">
+            <i className="bi bi-search" aria-hidden="true" />
+            <h2>No vehicles match your search</h2>
+            <p>Try adjusting your search or filters to explore more of the collection.</p>
+            <button className="btn btn-outline-primary" onClick={resetFilters}>Clear all filters</button>
           </div>
         )}
 
@@ -321,6 +367,8 @@ const Cars = () => {
                     }`}
                   >
                     <button
+                      type="button"
+                      aria-current={currentPage === page ? "page" : undefined}
                       className="page-link"
                       onClick={() => setCurrentPage(page)}
                     >

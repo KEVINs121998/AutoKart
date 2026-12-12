@@ -1,12 +1,16 @@
-
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import apiClient, { getApiErrorMessage } from "../api/client";
+import CarImage from "../Component/CarImage";
 import "../Css/Home.css";
+
+const formatPrice = (price) =>
+  `₹${Number(price || 0).toLocaleString("en-IN")}`;
 
 const Home = () => {
   const navigate = useNavigate();
   const [featuredCars, setFeaturedCars] = useState([]);
+  const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -16,19 +20,15 @@ const Home = () => {
     apiClient
       .get("/cars")
       .then(({ data }) => {
-        if (active) {
-          setFeaturedCars(data.slice(0, 8));
-        }
+        if (active) setFeaturedCars(data.slice(0, 4));
       })
       .catch((requestError) => {
         if (active) {
-          setError(getApiErrorMessage(requestError, "Unable to load featured cars."));
+          setError(getApiErrorMessage(requestError, "Unable to load vehicles."));
         }
       })
       .finally(() => {
-        if (active) {
-          setIsLoading(false);
-        }
+        if (active) setIsLoading(false);
       });
 
     return () => {
@@ -36,280 +36,194 @@ const Home = () => {
     };
   }, []);
 
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const query = search.trim();
+    navigate(query ? `/cars?search=${encodeURIComponent(query)}` : "/cars");
+  };
+
   return (
-    <>
-      {/* ================= CAROUSEL ================= */}
-      <div
-        id="homeCarousel"
-        className="carousel slide"
-        data-bs-ride="carousel"
-         data-bs-interval="3000"
-      >
-
-        {/* Indicators */}
-        <div className="carousel-indicators">
-
-          <button
-            type="button"
-            data-bs-target="#homeCarousel"
-            data-bs-slide-to="0"
-            className="active"
-          ></button>
-
-          <button
-            type="button"
-            data-bs-target="#homeCarousel"
-            data-bs-slide-to="1"
-          ></button>
-
-          <button
-            type="button"
-            data-bs-target="#homeCarousel"
-            data-bs-slide-to="2"
-          ></button>
-
-        </div>
-
-        {/* Slides */}
-        <div className="carousel-inner">
-
-          <div className="carousel-item active">
-            <img
-              src="https://mediapool.bmwgroup.com/cache/P9/202504/P90595422/P90595422-retail-next-showroom-04-2025-2522px.jpg"
-              className="d-block w-100"
-              alt="Premium Cars"
-            />
-
-            <div className="carousel-caption">
-              <h1 className="fw-bold">
-               Your Trusted Pre-Owned Car Dealer
-              </h1>
-
-              <p>
-                 We offer a carefully selected range of quality pre-owned cars.
-            Our goal is to make buying your next car simple, transparent
-            and hassle-free.
-              </p>
-
-              <button
-                className="btn btn-primary"
-                onClick={() => navigate("/cars")}
-              >
-                Explore Cars
-              </button>
-            </div>
-          </div>
-
-
-          <div className="carousel-item">
-            <img
-              src="https://images.unsplash.com/photo-1692406069831-0bb7ea297645?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y2FyJTIwc2hvd3Jvb218ZW58MHx8MHx8fDA%3D"
-              className="d-block w-100"
-              alt="Quality Used Cars"
-            />
-
-            <div className="carousel-caption">
-              <h1 className="fw-bold">
-                Quality You Can Trust
-              </h1>
-
-              <p>
-                Every car is carefully inspected before sale
-              </p>
-
-              <button
-                className="btn btn-primary"
-                onClick={() => navigate("/cars")}
-              >
-                View Cars
-              </button>
-            </div>
-          </div>
-
-
-          <div className="carousel-item">
-            <img
-              src="https://static.vecteezy.com/system/resources/thumbnails/057/502/538/small/modern-luxury-cars-displayed-in-a-bright-dealership-showroom-free-photo.jpg"
-              className="d-block w-100"
-              alt="Best Car Deals"
-            />
-
-            <div className="carousel-caption">
-              <h1 className="fw-bold">
-                Great Cars. Great Deals.
-              </h1>
-
-              <p>
-                Drive home your dream car today
-              </p>
-
-              <button
-                className="btn btn-primary"
-                onClick={() => navigate("/contact")}
-              >
-                Contact Us
-              </button>
-            </div>
-          </div>
-
-        </div>
-
-
-        {/* Previous */}
-        <button
-          className="carousel-control-prev"
-          type="button"
-          data-bs-target="#homeCarousel"
-          data-bs-slide="prev"
-        >
-          <span className="carousel-control-prev-icon"></span>
-        </button>
-
-
-        {/* Next */}
-        <button
-          className="carousel-control-next"
-          type="button"
-          data-bs-target="#homeCarousel"
-          data-bs-slide="next"
-        >
-          <span className="carousel-control-next-icon"></span>
-        </button>
-
-      </div>
-
-
-      {/* ================= FEATURED CARS ================= */}
-      <section className="py-5 bg-light">
-
-        <div className="container">
-
-          <div className="text-center mb-5">
-
-            <h2 className="fw-bold">
-              Featured Cars
-            </h2>
-
-            <p className="text-muted">
-              Explore some of our latest available cars
-            </p>
-
-          </div>
-
-
-          <div className="row g-4">
-
-            {isLoading && (
-              <div className="col-12 text-center" role="status">
-                Loading featured cars...
-              </div>
-            )}
-
-            {error && (
-              <div className="col-12">
-                <div className="alert alert-danger" role="alert">
-                  {error}
-                </div>
-              </div>
-            )}
-
-            {featuredCars.map((car) => (
-
-              <div
-                key={car.id}
-                className="col-12 col-sm-6 col-md-4 col-lg-3"
-              >
-
-                <div className="card h-100 border-0 shadow-sm rounded-4 overflow-hidden home-car-card">
-
-                  {/* Image */}
-                  <img
-                    src={car.img[0]}
-                    className="card-img-top"
-                    alt={car.name}
-                    style={{
-                      height: "190px",
-                      objectFit: "cover",
-                    }}
-                  />
-
-                  {/* Details */}
-                  <div className="card-body text-center">
-
-                    <h5 className="fw-bold mb-2">
-                      {car.name}
-                    </h5>
-
-                    <p className="text-muted mb-2">
-                      {car.year}
-                    </p>
-
-                    <h5 className="text-primary fw-bold mb-3">
-                      ₹{car.price.toLocaleString()}
-                    </h5>
-
-                    <button
-                      className="btn btn-primary w-100"
-                      onClick={() =>
-                        navigate(`/cardetails/${car.id}`)
-                      }
-                    >
-                      View Details
-                    </button>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            ))}
-
-          </div>
-
-
-          {/* View All */}
-          <div className="text-center mt-5">
-
-            <button
-              className="btn btn-outline-primary px-4"
-              onClick={() => navigate("/cars")}
-            >
-              View All Cars
-            </button>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* ================= CTA ================= */}
-      <section className="py-5 bg-dark text-white">
-
-        <div className="container text-center">
-
-          <h2 className="fw-bold mb-3">
-            Looking For Your Next Car?
-          </h2>
-
-          <p className="mb-4">
-            Visit us or get in touch with our team today.
+    <main>
+      <section className="home-hero">
+        <img
+          className="home-hero__image"
+          src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2000&q=80"
+          srcSet="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=960&q=75 960w, https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2000&q=80 2000w"
+          sizes="100vw"
+          alt=""
+          width="2000"
+          height="1125"
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className="home-hero__shade" />
+        <div className="container home-hero__content">
+          <p className="home-eyebrow">A better way to find your next car</p>
+          <h1>Find the car that<br />moves you.</h1>
+          <p className="home-hero__copy">
+            A considered collection of pre-owned cars, with the details you need
+            to make your next move confidently.
           </p>
-
-          <button
-            className="btn btn-light px-4"
-            onClick={() => navigate("/contact")}
-          >
-            Contact Us
-          </button>
-
+          <div className="home-hero__actions">
+            <Link to="/cars" className="btn btn-primary btn-lg">
+              Explore the collection <i className="bi bi-arrow-right ms-2" aria-hidden="true" />
+            </Link>
+            <Link to="/services" className="home-hero__secondary">
+              Discover our services <i className="bi bi-arrow-up-right ms-1" aria-hidden="true" />
+            </Link>
+          </div>
+          <form className="home-search" onSubmit={submitSearch} role="search">
+            <label className="visually-hidden" htmlFor="home-car-search">Search vehicles</label>
+            <i className="bi bi-search" aria-hidden="true" />
+            <input
+              id="home-car-search"
+              type="search"
+              placeholder="Search by car name"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <button type="submit" className="btn btn-primary">Find a car</button>
+          </form>
         </div>
-
+        <div className="home-hero__note">
+          <span className="home-hero__note-line" />
+          <span>Thoughtfully selected. Ready for the road.</span>
+        </div>
       </section>
 
-    </>
+      <section className="home-collection section-pad">
+        <div className="container">
+          <div className="home-section-heading">
+            <div>
+              <p className="home-eyebrow">The AutoKart collection</p>
+              <h2>Considered cars.<br className="d-sm-none" /> Confident choices.</h2>
+              <p>Explore vehicles currently available from our collection.</p>
+            </div>
+            <Link to="/cars" className="home-text-link">
+              View all vehicles <i className="bi bi-arrow-up-right" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
+          {isLoading && (
+            <div className="row g-4" aria-label="Loading available vehicles" role="status">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div className="col-12 col-sm-6 col-lg-3" key={index}>
+                  <div className="vehicle-card vehicle-card--skeleton">
+                    <div className="skeleton vehicle-card__skeleton-image" />
+                    <div className="vehicle-card__body">
+                      <div className="skeleton vehicle-card__skeleton-line" />
+                      <div className="skeleton vehicle-card__skeleton-line vehicle-card__skeleton-line--short" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {!isLoading && !error && featuredCars.length === 0 && (
+            <div className="home-empty">
+              <i className="bi bi-car-front" aria-hidden="true" />
+              <h3>Our next collection is on its way.</h3>
+              <p>Check back soon to discover available vehicles.</p>
+            </div>
+          )}
+          {!isLoading && featuredCars.length > 0 && (
+            <div className="row g-4">
+              {featuredCars.map((car) => (
+                <div className="col-12 col-sm-6 col-lg-3" key={car.id}>
+                  <article className="vehicle-card">
+                    <Link
+                      to={`/cardetails/${car.id}`}
+                      className="vehicle-card__image-link"
+                      aria-label={`View ${car.name}`}
+                    >
+                      <CarImage
+                        src={car.img?.[0]}
+                        alt={car.name}
+                        className="vehicle-card__image"
+                        width="640"
+                        height="420"
+                      />
+                      <span className="vehicle-card__image-arrow" aria-hidden="true">
+                        <i className="bi bi-arrow-up-right" />
+                      </span>
+                    </Link>
+                    <div className="vehicle-card__body">
+                      <div className="vehicle-card__meta">
+                        <span>{car.year}</span>
+                        {car.fuelType && <span>{car.fuelType}</span>}
+                      </div>
+                      <h3><Link to={`/cardetails/${car.id}`}>{car.name}</Link></h3>
+                      <div className="vehicle-card__footer">
+                        <strong>{formatPrice(car.price)}</strong>
+                        <span>{car.km?.toLocaleString("en-IN")} km</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="home-approach section-pad">
+        <div className="container">
+          <div className="row align-items-end g-4">
+            <div className="col-lg-5">
+              <p className="home-eyebrow">The AutoKart difference</p>
+              <h2>Every detail.<br />Out in the open.</h2>
+            </div>
+            <div className="col-lg-5 ms-lg-auto">
+              <p className="home-approach__intro">
+                Make a decision at your own pace with clear vehicle information,
+                straightforward pricing and a team ready to help.
+              </p>
+            </div>
+          </div>
+          <div className="row g-4 mt-4">
+            <div className="col-md-4">
+              <article className="approach-card">
+                <span className="approach-card__number">01</span>
+                <i className="bi bi-card-checklist" aria-hidden="true" />
+                <h3>Know what you’re viewing</h3>
+                <p>Review year, mileage, condition and vehicle specifications before you enquire.</p>
+              </article>
+            </div>
+            <div className="col-md-4">
+              <article className="approach-card">
+                <span className="approach-card__number">02</span>
+                <i className="bi bi-heart" aria-hidden="true" />
+                <h3>Keep your shortlist close</h3>
+                <p>Save vehicles to your personal inventory and revisit them whenever you like.</p>
+              </article>
+            </div>
+            <div className="col-md-4">
+              <article className="approach-card">
+                <span className="approach-card__number">03</span>
+                <i className="bi bi-chat-dots" aria-hidden="true" />
+                <h3>Get help when you need it</h3>
+                <p>Our team can help with your questions, services and the next step in your journey.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-cta">
+        <div className="container home-cta__inner">
+          <div>
+            <p className="home-eyebrow">Your next drive starts here</p>
+            <h2>Let’s find your kind of car.</h2>
+            <p>Take a look through the collection or talk with our team.</p>
+          </div>
+          <div className="home-cta__actions">
+            <Link to="/cars" className="btn btn-light">Browse vehicles</Link>
+            <Link to="/contact" className="home-cta__contact">Talk to us <i className="bi bi-arrow-right ms-2" aria-hidden="true" /></Link>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 };
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient, { getApiErrorMessage } from "../../api/client";
+import CarImage from "../../Component/CarImage";
 
 const ManageCars = () => {
   const [cars, setCars] = useState([]);
@@ -285,9 +286,12 @@ const ManageCars = () => {
 
                         <div className="d-flex align-items-center gap-3">
 
-                          <img
+                          <CarImage
                             src={car.img[0]}
                             alt={car.name}
+                            className="admin-manage-car-image"
+                            width="160"
+                            height="110"
                             style={{
                               width: "80px",
                               height: "55px",

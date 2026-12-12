@@ -1,5 +1,6 @@
 import { useInventory } from "../Context/inventoryContextState";
 import { Link, useNavigate } from "react-router-dom";
+import CarImage from "../Component/CarImage";
 
 const Inventory = () => {
   const {
@@ -84,14 +85,12 @@ const Inventory = () => {
 
                 <div className="card h-100 shadow-sm border-0">
 
-                  <img
+                  <CarImage
                     src={car.img[0]}
-                    className="card-img-top"
+                    className="card-img-top inventory-car-image"
                     alt={car.name}
-                    style={{
-                      height: "200px",
-                      objectFit: "cover",
-                    }}
+                    width="640"
+                    height="420"
                   />
 
                   <div className="card-body">

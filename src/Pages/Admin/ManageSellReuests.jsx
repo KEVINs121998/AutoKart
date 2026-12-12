@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient, { getApiErrorMessage } from "../../api/client";
+import CarImage from "../../Component/CarImage";
 
 const ManageSellRequests = () => {
   const [requests, setRequests] = useState([]);
@@ -91,11 +92,12 @@ const ManageSellRequests = () => {
                   {/* Car */}
                   <td>
                     {request.image && (
-                      <img
+                      <CarImage
                         src={request.image}
                         alt={request.carName}
                         width="120"
                         height="75"
+                        loading="lazy"
                         className="rounded mb-2"
                         style={{ objectFit: "cover" }}
                       />

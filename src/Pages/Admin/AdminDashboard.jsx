@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import apiClient, { getApiErrorMessage } from "../../api/client";
+import CarImage from "../../Component/CarImage";
 
 const AdminDashboard = () => {
   const [dashboard, setDashboard] = useState(null);
@@ -204,9 +205,12 @@ const AdminDashboard = () => {
                       <td>
                         <div className="d-flex align-items-center gap-3">
 
-                          <img
+                          <CarImage
                             src={car.img[0]}
                             alt={car.name}
+                            className="admin-dashboard-car-image"
+                            width="120"
+                            height="90"
                             style={{
                               width: "60px",
                               height: "45px",
