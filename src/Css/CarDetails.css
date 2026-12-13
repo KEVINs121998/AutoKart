@@ -7,17 +7,116 @@
 .car-gallery {
   position: sticky;
   top: 100px;
+  overflow: visible;
+}
+
+.car-gallery__stage {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--ak-line);
   border-radius: 15px;
   background: #e9ede9;
+  aspect-ratio: 1.5;
 }
 
 .car-gallery__image {
   width: 100%;
-  aspect-ratio: 1.5;
+  height: 100%;
   object-fit: cover;
 }
+
+.car-gallery__arrow,
+.car-gallery__fullscreen {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 8px 24px rgba(12,28,21,.16);
+  color: var(--ak-brand-dark);
+}
+
+.car-gallery__arrow--prev { left: 14px; top: 50%; transform: translateY(-50%); }
+.car-gallery__arrow--next { right: 14px; top: 50%; transform: translateY(-50%); }
+.car-gallery__fullscreen { right: 14px; top: 14px; width: 38px; height: 38px; }
+
+.car-gallery__count {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: rgba(16,33,27,.82);
+  color: #fff;
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.car-gallery__thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.car-gallery__thumbs button {
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #edf1ed;
+  opacity: .72;
+}
+
+.car-gallery__thumbs button.active {
+  border-color: var(--ak-brand);
+  opacity: 1;
+}
+
+.car-gallery__thumbs .car-image {
+  aspect-ratio: 1.5;
+  height: auto;
+}
+
+.car-fullscreen {
+  position: fixed;
+  z-index: 1060;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(8,16,13,.96);
+}
+
+.car-fullscreen__image {
+  width: 90vw;
+  height: 88vh;
+  max-width: 1400px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: transparent;
+}
+
+.car-fullscreen__close,
+.car-fullscreen__arrow {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+  color: #fff;
+}
+
+.car-fullscreen__close { top: 20px; right: 20px; }
+.car-fullscreen__arrow--prev { left: 20px; }
+.car-fullscreen__arrow--next { right: 20px; }
 
 .car-gallery .carousel-indicators {
   margin-bottom: 14px;
@@ -144,6 +243,11 @@
   min-height: 50px;
 }
 
+.car-details-save-secondary {
+  min-height: 46px;
+  margin-top: 10px;
+}
+
 .car-details-save-note {
   margin: 11px 0 19px;
   color: var(--ak-muted);
@@ -181,6 +285,20 @@
   .car-details-page {
     padding-top: 25px;
     padding-bottom: 55px;
+  }
+
+  .car-gallery__stage {
+    aspect-ratio: 1.42;
+  }
+
+  .car-gallery__arrow {
+    width: 38px;
+    height: 38px;
+  }
+
+  .car-gallery__thumbs {
+    grid-template-columns: repeat(5, 64px);
+    overflow-x: auto;
   }
 
   .car-details-panel__body {

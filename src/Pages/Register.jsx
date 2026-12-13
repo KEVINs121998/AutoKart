@@ -361,22 +361,7 @@ const Register = () => {
                 />
 
                 <span>
-                  I agree to the{" "}
-                  <a
-                    href="/terms"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Terms & Conditions
-                  </a>{" "}
-                  and{" "}
-                  <a
-                    href="/privacy"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Privacy Policy
-                  </a>
+                  I agree to the Terms & Conditions and Privacy Policy.
                 </span>
 
               </label>

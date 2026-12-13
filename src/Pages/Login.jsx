@@ -159,9 +159,6 @@ const Login = () => {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
-                <button type="button" className="forgot-password">
-                  Forgot password?
-                </button>
               </div>
 
               {errors.password && (

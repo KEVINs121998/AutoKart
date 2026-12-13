@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useInventory } from "../Context/inventoryContextState";
 import { useAuth } from "../Context/authContextState";
 import apiClient, { getApiErrorMessage } from "../api/client";
 import CarImage from "../Component/CarImage";
-import Carousel from "bootstrap/js/dist/carousel";
 import "../Css/CarDetails.css";
 
 const CarDetails = () => {
@@ -17,15 +16,10 @@ const CarDetails = () => {
   const [loadedId, setLoadedId] = useState(null);
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState("");
+  const [activeImage, setActiveImage] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [touchStart, setTouchStart] = useState(null);
   const isLoading = loadedId !== id;
-
-  useEffect(() => {
-    const element = document.getElementById("carCarousel");
-    if (!element) return undefined;
-
-    const carousel = Carousel.getOrCreateInstance(element, { interval: false });
-    return () => carousel.dispose();
-  }, [car, id]);
 
   useEffect(() => {
     let active = true;
@@ -35,6 +29,7 @@ const CarDetails = () => {
       .then(({ data }) => {
         if (active) {
           setCar(data);
+          setActiveImage(0);
           setError("");
           setLoadedId(id);
         }
@@ -63,6 +58,15 @@ const CarDetails = () => {
     localStorage.setItem(key, updated.join(","));
   }, [car, user]);
 
+  useEffect(() => {
+    if (!isFullscreen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isFullscreen]);
+
   const handleAddToInventory = async () => {
     if (!user) {
       navigate("/login", { state: { from: location } });
@@ -75,6 +79,47 @@ const CarDetails = () => {
     setIsAdding(false);
     if (!result.success) setError(result.message);
     else setError("Car added to your inventory.");
+  };
+
+  const handleReserve = async () => {
+    if (!user) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    setIsAdding(true);
+    setError("");
+    const result = await addToInventory(car);
+    setIsAdding(false);
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+    navigate("/payment");
+  };
+
+  const galleryImages = useMemo(
+    () => (car?.img?.filter(Boolean).length ? car.img.filter(Boolean) : [""]),
+    [car],
+  );
+
+  const showPreviousImage = () => {
+    setActiveImage((current) =>
+      (current - 1 + galleryImages.length) % galleryImages.length,
+    );
+  };
+
+  const showNextImage = () => {
+    setActiveImage((current) => (current + 1) % galleryImages.length);
+  };
+
+  const handleTouchEnd = (event) => {
+    if (touchStart === null) return;
+    const distance = touchStart - event.changedTouches[0].clientX;
+    if (Math.abs(distance) > 45) {
+      distance > 0 ? showNextImage() : showPreviousImage();
+    }
+    setTouchStart(null);
   };
 
   if (isLoading) {
@@ -101,76 +146,54 @@ const CarDetails = () => {
 
         {/* LEFT - IMAGE CAROUSEL */}
         <div className="col-lg-6">
-
-          <div
-            id="carCarousel"
-            className="carousel slide car-gallery"
-          >
-
-            {/* Indicators */}
-            <div className="carousel-indicators">
-              {(car.img || []).map((_, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  data-bs-target="#carCarousel"
-                  data-bs-slide-to={index}
-                  className={index === 0 ? "active" : ""}
-                  aria-label={`Show vehicle image ${index + 1}`}
-                ></button>
-              ))}
-            </div>
-
-            {/* Images */}
-            <div className="carousel-inner">
-
-              {(car.img || []).map((image, index) => (
-                <div
-                  key={index}
-                  className={`carousel-item ${
-                    index === 0 ? "active" : ""
-                  }`}
-                >
-                  <CarImage
-                    src={image}
-                    className="car-gallery__image"
-                    alt={car.name}
-                    width="960"
-                    height="640"
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
-                  />
-                </div>
-              ))}
-              {(!car.img || car.img.length === 0) && (
-                <div className="carousel-item active">
-                  <CarImage src="" alt={`${car.name} image unavailable`} className="car-gallery__image" width="960" height="640" />
-                </div>
+          <div className="car-gallery">
+            <div
+              className="car-gallery__stage"
+              onTouchStart={(event) => setTouchStart(event.touches[0].clientX)}
+              onTouchEnd={handleTouchEnd}
+            >
+              <CarImage
+                src={galleryImages[activeImage]}
+                className="car-gallery__image"
+                alt={`${car.name} - image ${activeImage + 1}`}
+                width="960"
+                height="640"
+                loading="eager"
+                fetchPriority="high"
+              />
+              {galleryImages.length > 1 && (
+                <>
+                  <button className="car-gallery__arrow car-gallery__arrow--prev" type="button" onClick={showPreviousImage} aria-label="Previous image">
+                    <i className="bi bi-chevron-left" aria-hidden="true" />
+                  </button>
+                  <button className="car-gallery__arrow car-gallery__arrow--next" type="button" onClick={showNextImage} aria-label="Next image">
+                    <i className="bi bi-chevron-right" aria-hidden="true" />
+                  </button>
+                  <span className="car-gallery__count">{activeImage + 1} / {galleryImages.length}</span>
+                </>
               )}
+              <button className="car-gallery__fullscreen" type="button" onClick={() => setIsFullscreen(true)} aria-label="View image fullscreen">
+                <i className="bi bi-arrows-fullscreen" aria-hidden="true" />
+              </button>
             </div>
 
-            {/* Previous */}
-            <button
-              className="carousel-control-prev"
-              type="button"
-              data-bs-target="#carCarousel"
-              data-bs-slide="prev"
-            >
-              <span className="carousel-control-prev-icon"></span>
-            </button>
-
-            {/* Next */}
-            <button
-              className="carousel-control-next"
-              type="button"
-              data-bs-target="#carCarousel"
-              data-bs-slide="next"
-            >
-              <span className="carousel-control-next-icon"></span>
-            </button>
-
+            {galleryImages.length > 1 && (
+              <div className="car-gallery__thumbs" aria-label="Vehicle image gallery">
+                {galleryImages.map((image, index) => (
+                  <button
+                    key={`${image}-${index}`}
+                    type="button"
+                    className={index === activeImage ? "active" : ""}
+                    onClick={() => setActiveImage(index)}
+                    aria-label={`Show vehicle image ${index + 1}`}
+                    aria-current={index === activeImage ? "true" : undefined}
+                  >
+                    <CarImage src={image} alt="" width="160" height="106" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
         </div>
 
         {/* RIGHT - CAR DETAILS */}
@@ -243,12 +266,21 @@ const CarDetails = () => {
 
               <button
                 className="btn btn-primary btn-lg w-100 mt-4 car-details-save"
+                onClick={handleReserve}
+                disabled={isAdding}
+                type="button"
+              >
+                {isAdding ? "Preparing your selection..." : "Reserve & continue"}
+                {!isAdding && <i className="bi bi-arrow-right ms-2" aria-hidden="true" />}
+              </button>
+              <button
+                className="btn btn-outline-primary w-100 car-details-save-secondary"
                 onClick={handleAddToInventory}
                 disabled={isAdding}
                 type="button"
               >
-                {isAdding ? "Adding to your inventory..." : "Save to my inventory"}
-                {!isAdding && <i className="bi bi-arrow-right ms-2" aria-hidden="true" />}
+                <i className="bi bi-heart me-2" aria-hidden="true" />
+                Save to my inventory
               </button>
               <p className="car-details-save-note">
                 <i className="bi bi-heart me-1" aria-hidden="true" /> Keep this vehicle close while you explore.
@@ -265,6 +297,32 @@ const CarDetails = () => {
         </div>
 
       </div>
+
+      {isFullscreen && (
+        <div className="car-fullscreen" role="dialog" aria-modal="true" aria-label={`${car.name} image gallery`}>
+          <button className="car-fullscreen__close" type="button" onClick={() => setIsFullscreen(false)} aria-label="Close fullscreen image">
+            <i className="bi bi-x-lg" aria-hidden="true" />
+          </button>
+          {galleryImages.length > 1 && (
+            <button className="car-fullscreen__arrow car-fullscreen__arrow--prev" type="button" onClick={showPreviousImage} aria-label="Previous image">
+              <i className="bi bi-chevron-left" aria-hidden="true" />
+            </button>
+          )}
+          <CarImage
+            src={galleryImages[activeImage]}
+            className="car-fullscreen__image"
+            alt={`${car.name} - enlarged image ${activeImage + 1}`}
+            width="1600"
+            height="1067"
+            loading="eager"
+          />
+          {galleryImages.length > 1 && (
+            <button className="car-fullscreen__arrow car-fullscreen__arrow--next" type="button" onClick={showNextImage} aria-label="Next image">
+              <i className="bi bi-chevron-right" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
     </div>
   );
