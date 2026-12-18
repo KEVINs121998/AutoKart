@@ -1,5 +1,6 @@
 .autokart-footer {
-  background: #14211d;
+  margin-top: 36px !important;
+  background: #171717;
   color: #fff;
 }
 
@@ -54,6 +55,14 @@
   background: #e8c89f;
   border-color: #e8c89f;
   transform: translateY(-2px);
+}
+
+.footer-links a {
+  transition: color .18s ease, transform .18s ease;
+}
+
+.footer-links a:hover {
+  transform: translateX(3px);
 }
 
 /* Bottom Copyright */

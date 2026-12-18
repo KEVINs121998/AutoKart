@@ -1,14 +1,14 @@
 .cars-page {
   min-height: 65vh;
-  padding-top: 66px;
-  padding-bottom: 90px;
+  padding-top: 38px;
+  padding-bottom: 48px;
 }
 
 .cars-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
 }
 
 .cars-heading h1 {
@@ -34,19 +34,20 @@
 }
 
 .cars-filters {
-  margin-bottom: 30px;
+  margin-bottom: 18px;
   overflow: hidden;
   border: 1px solid var(--ak-line);
-  border-radius: 14px;
+  border-radius: 18px;
   background: #fff;
   box-shadow: 0 8px 24px rgba(24,43,35,.035);
+  animation: ak-enter-up .45s ease both;
 }
 
 .cars-filters__title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 21px;
+  padding: 12px 16px;
   border-bottom: 1px solid #edf0ed;
 }
 
@@ -78,7 +79,7 @@
 }
 
 .cars-filters__body {
-  padding: 20px 21px;
+  padding: 14px 16px;
 }
 
 .cars-filters__body .form-label {
@@ -89,6 +90,18 @@
 .cars-result-count {
   margin: 0;
   color: var(--ak-muted);
+}
+
+.cars-page .vehicle-card {
+  transition: box-shadow .22s ease, transform .22s ease, border-color .22s ease;
+}
+
+.cars-page .page-link {
+  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.cars-page .page-link:hover {
+  transform: translateY(-2px);
 }
 
 .cars-result-count strong {
@@ -184,8 +197,8 @@
 
 @media (max-width: 575.98px) {
   .cars-page {
-    padding-top: 42px;
-    padding-bottom: 62px;
+    padding-top: 28px;
+    padding-bottom: 38px;
   }
 
   .cars-heading__mark {

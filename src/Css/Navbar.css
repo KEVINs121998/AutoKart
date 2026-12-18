@@ -1,8 +1,8 @@
 .autokart-navbar {
-  min-height: 76px;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(228,233,229,.9);
-  background: rgba(255,255,255,.97);
+  min-height: 64px;
+  padding: 7px 0;
+  border-bottom: 1px solid #ededed;
+  background: rgba(255,255,255,.98);
   backdrop-filter: blur(14px);
   z-index: 1030;
 }
@@ -27,11 +27,17 @@
   width: 38px;
   height: 38px;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--ak-brand);
   box-shadow: 0 6px 15px rgba(23,79,66,.16);
   color: #fff;
   font-size: 1.15rem;
+  transition: transform .22s ease, background-color .22s ease;
+}
+
+.autokart-logo:hover .logo-icon {
+  background: var(--ak-brand-dark);
+  transform: rotate(-5deg) scale(1.05);
 }
 
 .autokart-navbar .navbar-nav {
@@ -101,7 +107,8 @@
 }
 
 .login-btn {
-  background: var(--ak-brand);
+  background: var(--ak-ink);
+  border-color: var(--ak-ink);
   color: #fff;
 }
 
@@ -139,6 +146,12 @@
   border-radius: 50%;
   background: #eaf2ed;
   color: var(--ak-brand);
+  transition: transform .18s ease, background-color .18s ease;
+}
+
+.profile-btn:hover .profile-circle {
+  background: #f1dfe0;
+  transform: scale(1.08);
 }
 
 .profile-dropdown {
